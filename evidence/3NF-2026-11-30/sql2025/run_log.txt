@@ -1,0 +1,19 @@
+code under test: 9901425 on ioannis/3nf-normalization; v6 baseline: 568446b
+target ok: ntheva\SQL2025 / ichara09
+
+(1 row affected)
+16:02:25 lab inventory unchanged since 25/11; data 20.44 MB; query store OFF
+16:03:44 v6 build OK: tables 25 triggers 24 procedures 120 indexes (non-key, of indexes.sql) 15 data 20.06 MB
+16:06:09 v6 perf: ALL 10000 13.21 9.69 35.77 206.55 0 MET
+16:07:32 v7 build 1 OK: tables 31 triggers 24 procedures 121 indexes (non-key, of indexes.sql) 16 data 21.13 MB
+16:09:53 v7 perf: ALL 10000 12.89 9.40 35.95 175.94 0 MET
+16:11:08 v7 build 2 OK: tables 31 triggers 24 procedures 121 indexes (non-key, of indexes.sql) 16 data 21.13 MB
+16:11:19 tests.sql: 99 tests, 0 not passed.
+16:11:30 telemetry / VEE: 26 tests passed (expect 26); vee_edit and spike_preview: 2 of 2 PASS
+16:11:37 select.sql OK, use cases: 19 headers; data 21.06 MB
+16:11:39 NF proof OK
+16:12:55 final build OK: tables 31 triggers 24 procedures 121 indexes (non-key, of indexes.sql) 16 data 20.56 MB
+16:12:57 Lab 7 procedures updated and answer
+16:12:59 lab inventory identical after the run
+16:13:00 query store: OFF; data 20.56 MB
+16:13:00 ALL DONE

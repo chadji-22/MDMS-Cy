@@ -1,0 +1,13 @@
+status meters
+------ ------
+ACTIVE 12
+
+premise_id address municipality usage_type active_meters
+---------- ------- ------------ ---------- -------------
+1 Λεωφ. Στροβόλου 101 Στρόβολος RESIDENTIAL 1
+2 Οδός Γρίβα Διγενή 12 Έγκωμη RESIDENTIAL 1
+3 Λεωφ. Αγλαντζιάς 45 Αγλαντζιά RESIDENTIAL 1
+4 Λεωφ. Καϊμακλίου 7 Λευκωσία COMMERCIAL 1
+5 Οδός Αθαλάσσας 30 Στρόβολος RESIDENTIAL 1
+6 Οδός Κυρηνείας 88 Λευκωσία RESIDENTIAL 1
+
