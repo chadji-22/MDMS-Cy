@@ -239,7 +239,7 @@ Reading the table:
 | 30 | `WORK_ORDER_NOTIFY` *(new)* | {work_order_id, recipient} | — | — | BCNF | from `WORK_ORDER` (1NF) |
 | 31 | `HISTORICAL_ACCESS` *(new)* | {payment_id} | — | — | BCNF | from `PAYMENT` |
 
-\* 3NF except one dependency on a derived value, kept on purpose (§3.7).
+\* In 3NF except for one dependency on a copied (EVENT) or derived (TRANSFORMER) value, kept on purpose (§3.7).
 
 **Why the v6 tables with one transitive FD were already in 2NF.** Their only candidate key has a single
 attribute, so no FD can be partial (L23 slide 23-6). The tables marked "unchanged" were checked the same way,
@@ -358,7 +358,7 @@ anomaly is gone. **N4a** and **N4b** show an unknown district refused by the pro
 
 * Views `view_PREMISE_METER`, `view_METER_LOCATION` and `view_OPEN_WORK_ORDER` now join PREMISE → POSTAL_AREA →
   MUNICIPALITY and return the same `district`, `municipality`, `parish` and `postal_code` columns.
-* So do `sp_AssignWorkOrder`, `sp_ListWorkOrders`, `sp_GetMeterDetails`, `sp_GetPortfolioSummary` and
+* So do `sp_AssignWorkOrder`, `sp_ListWorkOrders`, `sp_GetMeter`, `sp_GetPortfolioSummary` and
   `sp_ReportSystemStatistics`.
 * `sp_SetAvailability` validates the district against DISTRICT.
 * `sp_GenerateSyntheticData` first creates one synthetic municipality and 50 postal codes per district, in code
@@ -402,7 +402,8 @@ The second FD comes from METER, where meter_id is the key, and it holds in every
   `sp_SubmitServiceRequest` (50004 "the meter is not on this premise"), and the trigger TR20 (`m.premise_id`).
 
 **Keys.** work_order_id appears on no right-hand side and $\{work\_order\_id\}^+ = R$, so it is the only candidate
-key. meter_id and premise_id are non-prime.
+key. $\{meter\_id\}^+ = \{meter\_id, premise\_id\} \neq R$, so meter_id is not a key; meter_id and premise_id
+are non-prime.
 
 **Violation.** $work\_order\_id \rightarrow meter\_id \rightarrow premise\_id$, with meter_id non-key, so the
 dependency is transitive and **∉ 3NF**. The table itself accepted a job with meter *m* of premise *P1* and
@@ -473,6 +474,7 @@ transformer\_id,\;\; packet\_id \rightarrow meter\_id \;\}$
 * $meter\_id \rightarrow transformer\_id$ comes from METER, whose `transformer_id` no procedure changes.
 
 **Keys.** {event_id} is the only candidate key. A packet can raise several events, and the other attributes repeat.
+$\{event\_type\}^+ = \{event\_type, severity\} \neq R$, so event_type is not a key.
 
 **Violation.** $event\_id \rightarrow event\_type \rightarrow severity$, with event_type non-key and severity
 non-prime, so **EVENT ∉ 3NF**. Anomalies:
@@ -496,8 +498,8 @@ that shape a rule, so the transitive copy can never be stored.
 
 **Code changed.**
 
-* All 12 `INSERT INTO EVENT` statements omit `severity`: procedures 02, 05, 06 and 07, triggers TR19 and TR21, and
-  tests.sql M.
+* All 15 `INSERT INTO EVENT` statements omit `severity`: the 11 of the build (procedures 02, 05, 06 and 07,
+  triggers TR19 and TR21) and the 4 of tests.sql M.
 * The readers join EVENT_TYPE and return `et.severity` under the same column name: `sp_GetPremiseEvents`,
   `sp_GetEvents`, `sp_ReportSystemStatistics`, the critical-event count of `sp_GetTransformerState`, and
   `sql/test_telemetry_ingest.sql`.
@@ -529,10 +531,12 @@ $bill\_id \rightarrow user\_id$ holds in every state:
 * so a bill payment's `user_id` is always `BILL.user_id`.
 
 **Keys.** {payment_id}. `transaction_reference` is unique only when present (a filtered index), so it is not a
-candidate key.
+candidate key. $\{bill\_id\}^+ = \{bill\_id, user\_id\} \neq R$, so bill_id is not a key.
 
 **Violation.** $payment\_id \rightarrow bill\_id \rightarrow user\_id$, with bill_id non-key, so **PAYMENT ∉ 3NF**
-(it is in 2NF). Separately, `access_meter_id`, `access_from` and `access_to` apply only to *historical-access*
+(it is in 2NF). The anomaly is concrete: the v6 table accepted a direct
+`INSERT` of a payment for bill *b* with the `user_id` of a consumer who does not owe it, so the payer and the bill
+could disagree. Only `sp_PayBill` prevented it. Separately, `access_meter_id`, `access_from` and `access_to` apply only to *historical-access*
 payments and are `NULL` on all others. In the demo data, 2 of 3 payments had all three NULL. That breaks L21
 Guideline 3 (avoid NULLs).
 
@@ -586,8 +590,12 @@ every state the application can produce:
 * `sp_SubmitGdprRequest` refuses a meter that is not the actor's (50002);
 * no procedure changes `METER.premise_id` or `PREMISE.user_id`.
 
+**Keys.** {gdpr_request_id}. $\{meter\_id\}^+ = \{meter\_id, user\_id\} \neq R$, so meter_id is not a key.
+
 **Violation.** $gdpr\_request\_id \rightarrow meter\_id \rightarrow user\_id$, with meter_id non-key, so
-**∉ 3NF** for retention rows. A right-to-be-forgotten request has no meter, so no violation there.
+**∉ 3NF** for retention rows. The v6 table accepted a direct `INSERT` of a retention request whose `user_id` was
+not the owner of its meter, so the two columns could contradict each other. Only `sp_SubmitGdprRequest` prevented
+it. A right-to-be-forgotten request has no meter, so no violation there.
 
 **Change.** Each request keeps only what defines it:
 
@@ -640,6 +648,18 @@ fresh v7 database with the same data, and comparing the outputs line by line. Th
 last column `persons_to_notify` of `sp_GetWorkOrderHistory`
 (`evidence/3NF-2026-11-30/local/07-select-v6-vs-v7-diff.txt`). PHP reads columns by name, so the extra column
 breaks nothing.
+
+The server's own metadata was also compared on the two local databases (`08-api-v6-vs-v7-diff.txt`):
+
+* **parameters** (`sys.parameters`: name, type, length, order, OUTPUT) of all 121 procedures and functions;
+* the **first result set** of every procedure (`sys.dm_exec_describe_first_result_set_for_object`);
+* the **columns of the 8 views**.
+
+The only differences are the new internal helper `sp__UsePostalArea` and the new last column of
+`sp_GetWorkOrderHistory`. The server cannot describe 82 procedures in advance, because they use temporary tables
+or several branches. Of the read procedures whose output this change touched, only `sp_ListMyWorkOrders` is among
+them, and select.sql runs both of its branches, with identical output. The second result set of
+`sp_GetMyBillsAndPayments`, which the DMV does not describe, is also identical in select.sql UC-06.
 
 A sweep of `sources/` found no SQL on tables, only procedure calls: the pages, `src/`, the shell and Python tests,
 and `dev/`.
@@ -807,7 +827,7 @@ The role-specific columns are NULL for the roles that do not use them. That is a
 violation. It is the single-relation mapping of a specialization with a type attribute (Elmasri & Navathe, EER
 mapping step 8, option 8C; `role_code` is the type), agreed with the instructor on 09/11/2026 (create.sql header).
 
-Every procedure calls `sp__AssertRole` on this one table.
+Every role-protected procedure checks its caller with `sp__AssertRole`, which reads this one table.
 
 **Measured.** NF proof 4A reads **3** pages. The 4-table subtype split (4B) reads 3 + 62 + 63 + 63 = **191**, with
 three joins. `sp_Login` p95 is 6.34 ms (C2).
@@ -873,7 +893,7 @@ procedures. A read-only inventory checked that the lab tables of the same databa
 | `sql/` telemetry and VEE tests | ingest 4, storage 8, VEE range 5, VEE delta 9 = **26/26**; vee_edit and spike_preview PASS | **26/26**; 2 of 2 PASS |
 | `select.sql` (UC-01 … UC-20) | exit 0, 0 errors | exit 0, 0 errors |
 | `select.sql`, v6 against v7 on fresh builds | identical output except the new last column of `sp_GetWorkOrderHistory` | — |
-| Lab 7 procedures, v6 against v7 | same columns; same rows for the same data | updated to v7, and both answer |
+| Lab 7 procedures, v6 against v7 | same columns; the rows match, apart from the demo premise that the `sql/` seed scripts had added to the v7 test database | updated to v7, and both answer |
 | Row counts after `import.sql`, v6 against v7 (same day) | identical for the 25 common tables | — |
 
 ### 5.3 Performance: `perf.sql` PART 1, 10,000 calls, before and after
@@ -993,6 +1013,10 @@ the same rows on both sides.
 * **Concurrency.** Parallel ingestion was not load-tested, in v6 or v7. The contention arguments of §4.1 and §4.2
   are reasoning from `contention_D8.md`, not measurements.
 * **Two kept dependencies.** `EVENT` and `TRANSFORMER` each keep one documented dependency (§3.7).
+* **Correcting a postal area.** Once a postal code is stored, its parish and municipality are those of the first
+  premise that used it. A later premise that spells them differently gets 50004, and no procedure corrects the area
+  itself. An officer's `UPDATE POSTAL_AREA` (or a future procedure) fixes it once for every premise; that is the
+  intended effect of 3NF, but there is no screen for it yet.
 * **Stale documents.** These still describe v6 and need updating: `docx/src/data_dictionary.md`, the ER diagram
   `MDMS_Cy_ERD_v7.erdplus` (despite its name, it predates schema v7) and `MDMS_Cy_SQL_Build_Spec.md`.
 * **The other course instance.** The SQL Server 2022 instance `mssql.cs.ucy.ac.cy` still holds the v6 build of

@@ -1,0 +1,9 @@
+17a18
+> OBJ|sp__UsePostalArea|P 
+193a195,198
+> PARAM|sp__UsePostalArea|001|@district|nvarchar(60,0,0)
+> PARAM|sp__UsePostalArea|002|@municipality|nvarchar(160,0,0)
+> PARAM|sp__UsePostalArea|003|@parish|nvarchar(160,0,0)
+> PARAM|sp__UsePostalArea|004|@postal_code|char(4,0,0)
+879a885
+> RS|sp_GetWorkOrderHistory|019|persons_to_notify|nvarchar(4000)

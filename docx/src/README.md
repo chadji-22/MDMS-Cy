@@ -8,6 +8,7 @@
 | `manual_dso_tso.md` | D4 | user manual, DSO + TSO + map section |
 | `contention_D8.md` | D8 | second document, part (a); evidence in `evidence/D8` |
 | `security_D9.md` | D9 | second document, part (b); evidence in `evidence/D9` |
+| `normalization_3NF.md` | 3NF | normalization of the schema to 3NF (v7, 30/11/2026): theory of lectures 21-24, audit of all tables, decompositions, tables kept unsplit, verification; evidence in `evidence/3NF-2026-11-30` |
 | `img/` | | screenshots (copies of `evidence/B3`, `evidence/B11`) |
 
 The manual skeleton (D1) did not exist when these were written, so each file is a standalone section with one top-level
