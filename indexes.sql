@@ -82,7 +82,7 @@ CREATE NONCLUSTERED INDEX [IX_AUDIT_LOG_object]
 -- 8. [§1.2 p.5; §II.Γ p.3] events of a meter: consumer screen, threshold check, theft report
 DROP INDEX IF EXISTS [IX_EVENT_meter_time] ON [dbo].[EVENT];
 CREATE NONCLUSTERED INDEX [IX_EVENT_meter_time]
-    ON [dbo].[EVENT] (meter_id, event_timestamp) INCLUDE (event_type, severity);
+    ON [dbo].[EVENT] (meter_id, event_timestamp) INCLUDE (event_type);     -- v7: severity is in EVENT_TYPE (13 rows)
 
 -- 9. [§3.1 p.8] looking into the packets of a network id that did not match
 DROP INDEX IF EXISTS [IX_TELEMETRY_PACKET_network] ON [dbo].[TELEMETRY_PACKET];
@@ -112,6 +112,12 @@ GO
 DROP INDEX IF EXISTS [IX_NOTIFICATION_user] ON [dbo].[NOTIFICATION];
 CREATE NONCLUSTERED INDEX [IX_NOTIFICATION_user]
     ON [dbo].[NOTIFICATION] (user_id, created_at);
+GO
+
+-- 14. [§1.2 p.6] fn_CanViewReadings: the historical access bought for a meter, by date   (v7, 30/11/2026)
+DROP INDEX IF EXISTS [IX_HISTORICAL_ACCESS_meter] ON [dbo].[HISTORICAL_ACCESS];
+CREATE NONCLUSTERED INDEX [IX_HISTORICAL_ACCESS_meter]
+    ON [dbo].[HISTORICAL_ACCESS] (meter_id, access_from, access_to);
 GO
 
 -- [AR: added to the catalog] the purge of old packets and the delete check of the FK need the packet of a reading

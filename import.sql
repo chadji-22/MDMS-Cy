@@ -256,7 +256,7 @@ BEGIN
         EXEC [dbo].[sp_SetPremiseAggregator] @consumer, @premise, @agg;
 
     EXEC [dbo].[sp_CreateWorkOrder] @off1, 'INSTALLATION', @premise, NULL, NULL, N'Εγκατάσταση έξυπνου μετρητή', NULL, NULL;
-    SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @premise;
+    SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @premise;   -- INSTALLATION: no meter yet
 
     -- one-hour visits tomorrow, inside the 08:00 - 16:00 availability of the technician
     SELECT @k = used FROM @slot_of_tech WHERE tech = @tech_n;
@@ -421,7 +421,7 @@ DECLARE @c9 INT, @m11 INT, @gdpr INT;
 SELECT @c9 = user_id FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer9@example.cy';
 SELECT @m11 = meter_id FROM [dbo].[METER] WHERE serial_number = 'SN-2026-0011';
 EXEC [dbo].[sp_SubmitGdprRequest] @c9, 'RETENTION_REDUCTION', @m11;
-SELECT @gdpr = MAX(gdpr_request_id) FROM [dbo].[GDPR_REQUEST] WHERE user_id = @c9;
+SELECT @gdpr = MAX(gdpr_request_id) FROM [dbo].[GDPR_REQUEST] WHERE meter_id = @m11;   -- v7: a retention request keeps the meter only
 EXEC [dbo].[sp_AdvanceGdprRequest] @off1, @gdpr, 'UNDER_REVIEW', NULL;
 EXEC [dbo].[sp_AdvanceGdprRequest] @off1, @gdpr, 'PRE_APPROVED', N'Ο μετρητής ανήκει στον αιτούντα';
 EXEC [dbo].[sp_AdvanceGdprRequest] @off2, @gdpr, 'APPROVED', N'Τελική έγκριση';
@@ -449,7 +449,8 @@ FROM sys.tables AS t
 JOIN sys.partitions AS p ON p.object_id = t.object_id AND p.index_id IN (0, 1)
 WHERE t.name IN ('USER_ACCOUNT','ORGANIZATION','TRANSFORMER','PREMISE','METER','DOCUMENT','TECHNICIAN_AVAILABILITY',
                  'WORK_ORDER','TELEMETRY_PACKET','METER_READING','AGGREGATE','TRANSFORMER_CURRENT_STATE','EVENT',
-                 'BILL','PAYMENT','GDPR_REQUEST','AUDIT_LOG','TARIFF','METER_TYPE')
+                 'BILL','PAYMENT','GDPR_REQUEST','AUDIT_LOG','TARIFF','METER_TYPE','NOTIFICATION',
+                 'DISTRICT','MUNICIPALITY','POSTAL_AREA','EVENT_TYPE','WORK_ORDER_NOTIFY','HISTORICAL_ACCESS')
 GROUP BY t.name
 ORDER BY t.name;
 PRINT 'import.sql finished.';

@@ -32,7 +32,7 @@ BEGIN
         THROW 50004, 'Invalid input: the coordinates are not valid.', 1;
     IF @usage_type IS NULL OR @usage_type NOT IN ('RESIDENTIAL', 'COMMERCIAL', 'INDUSTRIAL', 'AGRICULTURAL')
         THROW 50004, 'Invalid input: unknown usage type.', 1;
-    IF @district IS NULL OR @district NOT IN (N'Λευκωσία', N'Λεμεσός', N'Λάρνακα', N'Πάφος', N'Αμμόχωστος', N'Κερύνεια')
+    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- v7: DISTRICT table
         THROW 50004, 'Invalid input: the district must be one of the 6 districts.', 1;
     IF @postal_code IS NULL OR @postal_code NOT LIKE '[0-9][0-9][0-9][0-9]'
         THROW 50004, 'Invalid input: the postal code needs 4 digits.', 1;
@@ -45,10 +45,12 @@ BEGIN
     DECLARE @new_id INT;
     BEGIN TRY
         BEGIN TRANSACTION;
-        INSERT INTO [dbo].[PREMISE] (address, latitude, longitude, usage_type, district, municipality, parish,
-                                     postal_code, prosumer_scheme, user_id, supplier_org_id)
-        VALUES (@address, @latitude, @longitude, @usage_type, @district, @municipality, @parish,
-                @postal_code, @prosumer_scheme, @actor_user_id, @supplier_org_id);
+        -- v7 (3NF): district / municipality / parish are stored once, on the postal area (50004 if it contradicts it)
+        EXEC [dbo].[sp__UsePostalArea] @district, @municipality, @parish, @postal_code;
+        INSERT INTO [dbo].[PREMISE] (address, latitude, longitude, usage_type, postal_code, prosumer_scheme,
+                                     user_id, supplier_org_id)
+        VALUES (@address, @latitude, @longitude, @usage_type, @postal_code, @prosumer_scheme,
+                @actor_user_id, @supplier_org_id);
         SET @new_id = SCOPE_IDENTITY();
         EXEC [dbo].[sp__Log] 'CREATE', 'PREMISE', @new_id;
         COMMIT TRANSACTION;
@@ -92,7 +94,7 @@ BEGIN
         THROW 50004, 'Invalid input: the coordinates are not valid.', 1;
     IF @usage_type IS NULL OR @usage_type NOT IN ('RESIDENTIAL', 'COMMERCIAL', 'INDUSTRIAL', 'AGRICULTURAL')
         THROW 50004, 'Invalid input: unknown usage type.', 1;
-    IF @district IS NULL OR @district NOT IN (N'Λευκωσία', N'Λεμεσός', N'Λάρνακα', N'Πάφος', N'Αμμόχωστος', N'Κερύνεια')
+    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- v7: DISTRICT table
         THROW 50004, 'Invalid input: the district must be one of the 6 districts.', 1;
     IF @postal_code IS NULL OR @postal_code NOT LIKE '[0-9][0-9][0-9][0-9]'
         THROW 50004, 'Invalid input: the postal code needs 4 digits.', 1;
@@ -104,10 +106,11 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
+        -- v7 (3NF): the area belongs to the postal code (50004 if the code is known with another area)
+        EXEC [dbo].[sp__UsePostalArea] @district, @municipality, @parish, @postal_code;
         UPDATE [dbo].[PREMISE]
            SET address = @address, latitude = @latitude, longitude = @longitude, usage_type = @usage_type,
-               district = @district, municipality = @municipality, parish = @parish, postal_code = @postal_code,
-               prosumer_scheme = @prosumer_scheme, supplier_org_id = @supplier_org_id
+               postal_code = @postal_code, prosumer_scheme = @prosumer_scheme, supplier_org_id = @supplier_org_id
          WHERE premise_id = @premise_id AND user_id = @actor_user_id;
         EXEC [dbo].[sp__Log] 'UPDATE', 'PREMISE', @premise_id;
         COMMIT TRANSACTION;
@@ -355,9 +358,10 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM [dbo].[PREMISE] WHERE premise_id = @premise_id AND user_id = @actor_user_id)
         THROW 50002, 'Permission denied: not your premise.', 1;
 
-    SELECT e.event_id, e.event_timestamp, e.event_type, e.severity, e.description, e.meter_id
+    SELECT e.event_id, e.event_timestamp, e.event_type, et.severity, e.description, e.meter_id
     FROM [dbo].[METER] AS m
     JOIN [dbo].[EVENT] AS e ON e.meter_id = m.meter_id
+    JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type          -- v7: severity per event type
     WHERE m.premise_id = @premise_id
       AND e.event_type IN ('VOLTAGE_SAG', 'VOLTAGE_SWELL', 'THRESHOLD_EXCEEDED')
       AND (@from IS NULL OR e.event_timestamp >= @from)
@@ -446,11 +450,12 @@ BEGIN
     DECLARE @new_id INT;
     BEGIN TRY
         BEGIN TRANSACTION;
-        INSERT INTO [dbo].[PAYMENT] (amount, method, status, transaction_reference, access_from, access_to,
-                                     user_id, service_type_id, access_meter_id)
-        VALUES (@amount, @method, 'COMPLETED', @transaction_reference, @access_from, @access_to,
-                @actor_user_id, @service_id, @meter_id);
+        INSERT INTO [dbo].[PAYMENT] (amount, method, status, transaction_reference, user_id, service_type_id)
+        VALUES (@amount, @method, 'COMPLETED', @transaction_reference, @actor_user_id, @service_id);
         SET @new_id = SCOPE_IDENTITY();
+        -- v7: what was bought (meter and period) is its own row, 1:1 with the payment
+        INSERT INTO [dbo].[HISTORICAL_ACCESS] (payment_id, meter_id, access_from, access_to)
+        VALUES (@new_id, @meter_id, @access_from, @access_to);
         EXEC [dbo].[sp__Log] 'PAYMENT', 'PAYMENT', @new_id, NULL, 'COMPLETED', N'historical access';
         COMMIT TRANSACTION;
         SELECT @new_id AS payment_id, @amount AS amount;
@@ -510,8 +515,8 @@ BEGIN
             IF @total > @threshold
             BEGIN
                 BEGIN TRANSACTION;
-                INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-                SELECT CAST(@as_of AS DATETIME2(0)), 'THRESHOLD_EXCEEDED', 'INFO',
+                INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)   -- severity: EVENT_TYPE
+                SELECT CAST(@as_of AS DATETIME2(0)), 'THRESHOLD_EXCEEDED',
                        N'Month-to-date consumption ' + CAST(@total AS NVARCHAR(30)) + N' kWh is above the threshold of '
                        + CAST(@threshold AS NVARCHAR(30)) + N' kWh.',
                        @meter_id

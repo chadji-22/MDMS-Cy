@@ -152,13 +152,14 @@ BEGIN
     BEGIN
         IF NOT EXISTS (
             SELECT 1
-            FROM [dbo].[PAYMENT] AS pay
+            FROM [dbo].[HISTORICAL_ACCESS] AS ha                       -- v7: the period bought, one row per payment
+            JOIN [dbo].[PAYMENT] AS pay ON pay.payment_id = ha.payment_id
             JOIN [dbo].[SERVICE_TYPE] AS s ON s.service_type_id = pay.service_type_id
-            WHERE pay.user_id = @user_id
-              AND pay.access_meter_id = @meter_id
+            WHERE ha.meter_id = @meter_id
+              AND @day BETWEEN ha.access_from AND ha.access_to
+              AND pay.user_id = @user_id
               AND pay.status = 'COMPLETED'
-              AND s.service_name = N'HISTORICAL_ACCESS'
-              AND @day BETWEEN pay.access_from AND pay.access_to)
+              AND s.service_name = N'HISTORICAL_ACCESS')
             RETURN 0;
         SET @day = DATEADD(DAY, 1, @day);
     END

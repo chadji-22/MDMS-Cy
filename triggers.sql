@@ -583,8 +583,8 @@ AFTER INSERT
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id, packet_id)
-    SELECT i.received_at, 'PACKET_' + i.match_status, 'WARNING',
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id, packet_id)   -- severity: EVENT_TYPE (WARNING)
+    SELECT i.received_at, 'PACKET_' + i.match_status,
            N'Packet from network id ' + i.meter_network_id + N' was not matched (' + i.match_status + N').',
            i.meter_id, i.packet_id
     FROM inserted AS i
@@ -599,7 +599,8 @@ AFTER INSERT
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM inserted WHERE event_type = 'TAMPER_ALERT' AND severity = 'CRITICAL' AND meter_id IS NOT NULL)
+    IF NOT EXISTS (SELECT 1 FROM inserted AS i JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = i.event_type
+                   WHERE i.event_type = 'TAMPER_ALERT' AND et.severity = 'CRITICAL' AND i.meter_id IS NOT NULL)
         RETURN;
 
     -- the session actor, or the first administrator when a device raised the event
@@ -608,13 +609,15 @@ BEGIN
         SELECT @requester = MIN(user_id) FROM [dbo].[USER_ACCOUNT] WHERE role_code = 'SYSTEM_ADMIN';
     IF @requester IS NULL RETURN;
 
+    -- v7: the job holds the meter only; its premise follows from METER (meter_id -> premise_id)
     INSERT INTO [dbo].[WORK_ORDER] (work_type, origin, description, status, requested_by_user_id, premise_id, meter_id, event_id)
     SELECT 'ANTI_TAMPER', 'EVENT',
            N'Anti-tamper check: ' + ISNULL(i.description, N'tamper alert'),
-           'SUBMITTED', @requester, m.premise_id, i.meter_id, i.event_id
+           'SUBMITTED', @requester, NULL, i.meter_id, i.event_id
     FROM inserted AS i
+    JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = i.event_type
     JOIN [dbo].[METER] AS m ON m.meter_id = i.meter_id
-    WHERE i.event_type = 'TAMPER_ALERT' AND i.severity = 'CRITICAL';
+    WHERE i.event_type = 'TAMPER_ALERT' AND et.severity = 'CRITICAL';
 END;
 GO
 
@@ -635,8 +638,8 @@ BEGIN
                CAST(DATEFROMPARTS(YEAR(i.period_start), MONTH(i.period_start), 1) AS DATETIME2(0)) AS month_start
         FROM inserted AS i
         WHERE i.period_type = 'DAY' AND i.obis_code = '1.8.0' AND i.meter_id IS NOT NULL)
-    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-    SELECT t.last_day, 'THRESHOLD_EXCEEDED', 'INFO',
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)   -- severity: EVENT_TYPE (INFO)
+    SELECT t.last_day, 'THRESHOLD_EXCEEDED',
            N'Month-to-date consumption ' + CAST(t.total AS NVARCHAR(30)) + N' kWh is above the threshold of '
            + CAST(p.monthly_threshold_kwh AS NVARCHAR(30)) + N' kWh.',
            x.meter_id

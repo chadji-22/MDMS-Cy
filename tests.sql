@@ -57,7 +57,7 @@ BEGIN
     EXEC [dbo].[sp_AddPremise] @c3, N'TEST premise (tests.sql)', 35.090, 33.260, 'RESIDENTIAL', N'Λευκωσία', N'Στρόβολος', N'Τεστ', '2000', 'NONE', @sup1;
     SELECT @tp = premise_id FROM [dbo].[PREMISE] WHERE address = N'TEST premise (tests.sql)';
     EXEC [dbo].[sp_CreateWorkOrder] @off1, 'INSTALLATION', @tp, NULL, NULL, N'tests.sql fixture', NULL, NULL;
-    SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @tp;
+    SELECT @wo = MAX(w.work_order_id) FROM [dbo].[WORK_ORDER] AS w LEFT JOIN [dbo].[METER] AS wm ON wm.meter_id = w.meter_id WHERE COALESCE(w.premise_id, wm.premise_id) = @tp;
     SET @s = DATEADD(HOUR, 10, CAST(@visit AS DATETIME2(0)));  SET @e = DATEADD(HOUR, 1, @s);
     EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech1, @s, @e;
     EXEC [dbo].[sp_AcceptWorkOrder] @tech1, @wo;
@@ -72,7 +72,7 @@ INSERT INTO #results VALUES ('A0 fixture: PENDING meter exists', CASE WHEN (SELE
 -- B1 WORK_ORDER
 BEGIN TRY
     EXEC [dbo].[sp_CreateWorkOrder] @off1, 'TECHNICAL_CHECK', @p1, @m1, NULL, N'tests.sql B1', NULL, NULL;
-    SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @p1;
+    SELECT @wo = MAX(w.work_order_id) FROM [dbo].[WORK_ORDER] AS w LEFT JOIN [dbo].[METER] AS wm ON wm.meter_id = w.meter_id WHERE COALESCE(w.premise_id, wm.premise_id) = @p1;   -- v7: meter OR premise
     SET @s = DATEADD(HOUR, 12, CAST(@visit AS DATETIME2(0)));  SET @e = DATEADD(HOUR, 1, @s);
     EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech1, @s, @e;
     EXEC [dbo].[sp_AcceptWorkOrder] @tech1, @wo;
@@ -299,7 +299,7 @@ BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('C05 [5100
 -- 51006 payments above the amount of the bill
 SELECT TOP (1) @bill = bill_id FROM [dbo].[BILL] WHERE status = 'PAID' ORDER BY bill_id;
 BEGIN TRY
-    INSERT INTO [dbo].[PAYMENT] (amount, method, status, user_id, bill_id) VALUES (0.01, 'CASH', 'COMPLETED', @c1, @bill);
+    INSERT INTO [dbo].[PAYMENT] (amount, method, status, user_id, bill_id) VALUES (0.01, 'CASH', 'COMPLETED', NULL, @bill);   -- v7: a bill payment has no user_id
     INSERT INTO #results VALUES ('C06 [51006] overpayment inserted directly', 'FAIL', N'no error');
 END TRY
 BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('C06 [51006] overpayment inserted directly', CASE WHEN ERROR_MESSAGE() LIKE '%51006%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
@@ -713,18 +713,18 @@ BEGIN TRY
     SELECT @c1_email = email, @c1_phone = phone FROM [dbo].[USER_ACCOUNT] WHERE user_id = @c1;
     -- email + SMS on
     UPDATE [dbo].[USER_ACCOUNT] SET notify_email = 1, notify_sms = 1 WHERE user_id = @c1;
-    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-    VALUES ('2099-01-31', 'THRESHOLD_EXCEEDED', 'INFO', N'tests.sql M1', @m1);
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)
+    VALUES ('2099-01-31', 'THRESHOLD_EXCEEDED', N'tests.sql M1', @m1);
     SET @ev = SCOPE_IDENTITY();
     -- both off
     UPDATE [dbo].[USER_ACCOUNT] SET notify_email = 0, notify_sms = 0 WHERE user_id = @c1;
-    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-    VALUES ('2099-02-28', 'THRESHOLD_EXCEEDED', 'INFO', N'tests.sql M2', @m1);
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)
+    VALUES ('2099-02-28', 'THRESHOLD_EXCEEDED', N'tests.sql M2', @m1);
     SET @ev2 = SCOPE_IDENTITY();
     -- SMS only, no phone number
     UPDATE [dbo].[USER_ACCOUNT] SET notify_sms = 1, phone = NULL WHERE user_id = @c1;
-    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-    VALUES ('2099-03-31', 'THRESHOLD_EXCEEDED', 'INFO', N'tests.sql M3', @m1);
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)
+    VALUES ('2099-03-31', 'THRESHOLD_EXCEEDED', N'tests.sql M3', @m1);
     SET @ev3 = SCOPE_IDENTITY();
     INSERT INTO #nt EXEC [dbo].[sp_ListMyNotifications] @c1, @p1;
 
@@ -759,8 +759,8 @@ CREATE TABLE #gx (gdpr_request_id INT, status VARCHAR(20), readings_deleted INT)
 BEGIN TRY
     BEGIN TRANSACTION;
     UPDATE [dbo].[USER_ACCOUNT] SET notify_email = 1 WHERE user_id = @c7;
-    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-    VALUES ('2099-04-30', 'THRESHOLD_EXCEEDED', 'INFO', N'tests.sql M6', @m7);
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)
+    VALUES ('2099-04-30', 'THRESHOLD_EXCEEDED', N'tests.sql M6', @m7);
     SELECT @before = COUNT(*) FROM [dbo].[NOTIFICATION] WHERE user_id = @c7 AND recipient IS NOT NULL;
     INSERT INTO #gs EXEC [dbo].[sp_SubmitGdprRequest] @c7, 'RIGHT_TO_BE_FORGOTTEN', NULL;
     SELECT @gdpr = gdpr_request_id FROM #gs;
@@ -779,6 +779,191 @@ BEGIN TRY
 END TRY
 BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('M6 right to be forgotten erases notification recipients', 'FAIL', LEFT(ERROR_MESSAGE(), 400)); END CATCH
 DROP TABLE #nt, #gs, #gx;
+
+/* ===========================================================================
+   N. 3NF (schema v7, 30/11/2026): every decomposition keeps its rule. Writes run in a transaction that is
+      rolled back; refused statements change nothing. 547 = CHECK / FOREIGN KEY violation.
+      docx/src/normalization_3NF.md explains each rule (lectures 21-24).
+   =========================================================================== */
+DECLARE @c2n INT, @c9 INT, @m11 INT, @pa_before INT, @pa_after INT, @np INT;
+SELECT @c9  = user_id  FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer9@example.cy';
+SELECT @m11 = meter_id FROM [dbo].[METER] WHERE serial_number = 'SN-2026-0011';
+CREATE TABLE #nwo (work_order_id INT, status VARCHAR(20));
+CREATE TABLE #npr (premise_id INT);
+
+-- N1 the old columns are gone and the 6 new tables exist (31 MDMS-Cy tables)
+SELECT @n = COUNT(*) FROM sys.columns AS c
+WHERE (c.object_id = OBJECT_ID(N'dbo.PREMISE')    AND c.name IN ('district', 'municipality', 'parish'))
+   OR (c.object_id = OBJECT_ID(N'dbo.WORK_ORDER') AND c.name = 'persons_to_notify')
+   OR (c.object_id = OBJECT_ID(N'dbo.EVENT')      AND c.name = 'severity')
+   OR (c.object_id = OBJECT_ID(N'dbo.PAYMENT')    AND c.name IN ('access_meter_id', 'access_from', 'access_to'));
+SELECT @n2 = COUNT(*) FROM sys.tables
+WHERE name IN ('DISTRICT', 'MUNICIPALITY', 'POSTAL_AREA', 'EVENT_TYPE', 'WORK_ORDER_NOTIFY', 'HISTORICAL_ACCESS')
+  AND schema_id = SCHEMA_ID(N'dbo');
+INSERT INTO #results VALUES ('N1 3NF schema: no old columns, 6 new tables', CASE WHEN @n = 0 AND @n2 = 6 THEN 'PASS' ELSE 'FAIL' END,
+       N'old columns left: ' + CAST(@n AS NVARCHAR(10)) + N', new tables: ' + CAST(@n2 AS NVARCHAR(10)));
+
+-- N2 insertion anomaly prevented: postal code 2018 is Λευκωσία / Στρόβολος / Άγιος Δημήτριος (import.sql)
+BEGIN TRY
+    EXEC [dbo].[sp_AddPremise] @c3, N'tests.sql N2', 35.100, 33.250, 'RESIDENTIAL', N'Λευκωσία', N'Στρόβολος', N'Άλλη ενορία', '2018', 'NONE', @sup1;
+    INSERT INTO #results VALUES ('N2 postal code with another parish -> 50004 (insertion anomaly)', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N2 postal code with another parish -> 50004 (insertion anomaly)', CASE WHEN ERROR_NUMBER() = 50004 AND ERROR_MESSAGE() LIKE N'%2018%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN TRY
+    EXEC [dbo].[sp_AddPremise] @c3, N'tests.sql N2b', 35.100, 33.250, 'RESIDENTIAL', N'Λεμεσός', N'Στρόβολος', N'Άγιος Δημήτριος', '2018', 'NONE', @sup1;
+    INSERT INTO #results VALUES ('N2b postal code in another district -> 50004', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N2b postal code in another district -> 50004', CASE WHEN ERROR_NUMBER() = 50004 THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+
+-- N3 a known postal code is reused (no new row); the area is stored once, so one UPDATE changes it for every premise
+BEGIN TRY
+    BEGIN TRANSACTION;
+    SELECT @pa_before = COUNT(*) FROM [dbo].[POSTAL_AREA];
+    INSERT INTO #npr EXEC [dbo].[sp_AddPremise] @c3, N'tests.sql N3', 35.100, 33.250, 'RESIDENTIAL', N'Λευκωσία', N'Στρόβολος', N'Άγιος Δημήτριος', '2018', 'NONE', @sup1;
+    SELECT @np = premise_id FROM #npr;
+    SELECT @pa_after = COUNT(*) FROM [dbo].[POSTAL_AREA];
+    UPDATE [dbo].[POSTAL_AREA] SET parish = N'Άγιος Δημήτριος (N3)' WHERE postal_code = '2018';
+    SELECT @n = COUNT(*) FROM [dbo].[view_PREMISE_METER] WHERE postal_code = '2018' AND parish = N'Άγιος Δημήτριος (N3)' AND district = N'Λευκωσία';
+    ROLLBACK TRANSACTION;
+    INSERT INTO #results VALUES ('N3 known postal code reused; one UPDATE reaches every premise (no update anomaly)',
+           CASE WHEN @np IS NOT NULL AND @pa_after = @pa_before AND @n >= 2 THEN 'PASS' ELSE 'FAIL' END,
+           N'postal areas ' + CAST(@pa_before AS NVARCHAR(10)) + N' -> ' + CAST(@pa_after AS NVARCHAR(10)) + N', premises updated: ' + CAST(@n AS NVARCHAR(10)));
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N3 known postal code reused', 'FAIL', LEFT(ERROR_MESSAGE(), 400)); END CATCH
+
+-- N4 DISTRICT is the one list of districts: unknown district refused by the procedure and by the foreign keys
+BEGIN TRY
+    EXEC [dbo].[sp_SetAvailability] @tech1, @visit, '17:00', '18:00', N'Ατλαντίδα';
+    INSERT INTO #results VALUES ('N4a availability in an unknown district -> 50004', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N4a availability in an unknown district -> 50004', CASE WHEN ERROR_NUMBER() = 50004 THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN TRY
+    INSERT INTO [dbo].[MUNICIPALITY] (municipality_name, district_name) VALUES (N'tests.sql N4', N'Ατλαντίδα');
+    INSERT INTO #results VALUES ('N4b municipality in an unknown district -> 547 (FK_MUNICIPALITY_district)', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N4b municipality in an unknown district -> 547 (FK_MUNICIPALITY_district)', CASE WHEN ERROR_NUMBER() = 547 AND ERROR_MESSAGE() LIKE '%FK_MUNICIPALITY_district%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+
+-- N5 WORK_ORDER: meter XOR premise (meter_id -> premise_id), and the premise is still found through the meter
+BEGIN TRY
+    INSERT INTO [dbo].[WORK_ORDER] (work_type, origin, status, requested_by_user_id, premise_id, meter_id)
+    VALUES ('TECHNICAL_CHECK', 'OFFICER', 'SUBMITTED', @off1, @p1, @m1);
+    INSERT INTO #results VALUES ('N5a work order with meter AND premise -> 547 (CK_WORK_ORDER_target)', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N5a work order with meter AND premise -> 547 (CK_WORK_ORDER_target)', CASE WHEN ERROR_NUMBER() = 547 AND ERROR_MESSAGE() LIKE '%CK_WORK_ORDER_target%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN TRY
+    CREATE TABLE #nlw (work_order_id INT, work_type VARCHAR(20), origin VARCHAR(20), description NVARCHAR(1000), status VARCHAR(20),
+                       created_at DATETIME2(0), scheduled_start DATETIME2(0), scheduled_end DATETIME2(0), accepted_at DATETIME2(0),
+                       completed_at DATETIME2(0), requested_by_user_id INT, technician_user_id INT, technician_name NVARCHAR(150),
+                       premise_id INT, premise_address NVARCHAR(250), district NVARCHAR(30), meter_id INT, event_id BIGINT);
+    BEGIN TRANSACTION;
+    INSERT INTO #nwo EXEC [dbo].[sp_CreateWorkOrder] @off1, 'TECHNICAL_CHECK', @p1, @m1, NULL, N'tests.sql N5', NULL, NULL;
+    SELECT @wo = MAX(work_order_id) FROM #nwo;
+    INSERT INTO #nlw EXEC [dbo].[sp_ListWorkOrders] @off1, NULL, NULL, NULL, 1, 50, @wo;
+    SELECT @n = COUNT(*) FROM [dbo].[WORK_ORDER] WHERE work_order_id = @wo AND meter_id = @m1 AND premise_id IS NULL;
+    SELECT @n2 = COUNT(*) FROM #nlw WHERE work_order_id = @wo AND premise_id = @p1 AND district = N'Λευκωσία';
+    ROLLBACK TRANSACTION;
+    INSERT INTO #results VALUES ('N5b job on a meter stores only the meter; the list still shows premise and district',
+           CASE WHEN @n = 1 AND @n2 = 1 THEN 'PASS' ELSE 'FAIL' END, N'stored: ' + CAST(@n AS NVARCHAR(5)) + N', listed: ' + CAST(@n2 AS NVARCHAR(5)));
+    DROP TABLE #nlw;
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N5b job on a meter stores only the meter', 'FAIL', LEFT(ERROR_MESSAGE(), 400)); END CATCH
+
+-- N6 WORK_ORDER_NOTIFY (1NF): one row per person, trimmed, repeats and empty entries dropped; the history joins them back
+BEGIN TRY
+    DELETE FROM #nwo;
+    BEGIN TRANSACTION;
+    INSERT INTO #nwo EXEC [dbo].[sp_CreateWorkOrder] @off1, 'TECHNICAL_CHECK', @p1, @m1, NULL, N'tests.sql N6', NULL, NULL;
+    SELECT @wo = MAX(work_order_id) FROM #nwo;
+    SET @s = DATEADD(HOUR, 15, CAST(@visit AS DATETIME2(0)));  SET @e = DATEADD(HOUR, 1, @s);
+    EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech1, @s, @e;
+    EXEC [dbo].[sp_AcceptWorkOrder] @tech1, @wo;
+    EXEC [dbo].[sp_StartWorkOrder] @tech1, @wo;
+    EXEC [dbo].[sp_CompleteWorkOrder] @tech1, @wo, N'tests.sql N6', NULL, N' Officer A ; police@cy.gov,, officer a ,  ';
+    SELECT @n = COUNT(*) FROM [dbo].[WORK_ORDER_NOTIFY] WHERE work_order_id = @wo;
+    SELECT @n2 = COUNT(*) FROM [dbo].[WORK_ORDER_NOTIFY] WHERE work_order_id = @wo AND recipient IN (N'Officer A', N'police@cy.gov');
+    SELECT @txt = STRING_AGG(recipient, N', ') WITHIN GROUP (ORDER BY recipient) FROM [dbo].[WORK_ORDER_NOTIFY] WHERE work_order_id = @wo;
+    ROLLBACK TRANSACTION;
+    INSERT INTO #results VALUES ('N6 persons to notify -> one WORK_ORDER_NOTIFY row each (1NF)',
+           CASE WHEN @n = 2 AND @n2 = 2 THEN 'PASS' ELSE 'FAIL' END, N'rows: ' + CAST(@n AS NVARCHAR(5)) + N' = ' + ISNULL(@txt, N'-'));
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N6 persons to notify -> WORK_ORDER_NOTIFY rows', 'FAIL', LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN TRY
+    DELETE FROM #nwo;
+    BEGIN TRANSACTION;
+    INSERT INTO #nwo EXEC [dbo].[sp_CreateWorkOrder] @off1, 'ANTI_TAMPER', @p1, @m1, NULL, N'tests.sql N6b', NULL, NULL;
+    SELECT @wo = MAX(work_order_id) FROM #nwo;
+    SET @s = DATEADD(HOUR, 15, CAST(@visit AS DATETIME2(0)));  SET @e = DATEADD(HOUR, 1, @s);
+    EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech1, @s, @e;
+    EXEC [dbo].[sp_AcceptWorkOrder] @tech1, @wo;
+    EXEC [dbo].[sp_StartWorkOrder] @tech1, @wo;
+    EXEC [dbo].[sp_CompleteWorkOrder] @tech1, @wo, N'tests.sql N6b', NULL, N' ; , ';   -- separators only
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    INSERT INTO #results VALUES ('N6b anti-tamper job with only separators as persons -> 50004', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N6b anti-tamper job with only separators as persons -> 50004', CASE WHEN ERROR_NUMBER() = 50004 THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+
+-- N7 EVENT_TYPE: the severity comes from the type; unknown types and meter + transformer together are refused
+BEGIN TRY
+    CREATE TABLE #nev (event_id BIGINT, event_timestamp DATETIME2(0), event_type VARCHAR(40), severity VARCHAR(10), description NVARCHAR(500),
+                       meter_id INT, serial_number VARCHAR(50), transformer_id INT, transformer_name NVARCHAR(100), packet_id BIGINT, work_order_id INT);
+    INSERT INTO #nev EXEC [dbo].[sp_GetEvents] @dso, NULL, NULL, NULL, NULL, 1, 500;
+    SELECT @n = COUNT(*) FROM #nev AS v JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = v.event_type AND et.severity = v.severity;
+    SELECT @n2 = COUNT(*) FROM #nev;
+    INSERT INTO #results VALUES ('N7a every listed event has the severity of its EVENT_TYPE',
+           CASE WHEN @n2 > 0 AND @n = @n2 AND EXISTS (SELECT 1 FROM #nev WHERE event_type = 'TAMPER_ALERT' AND severity = 'CRITICAL') THEN 'PASS' ELSE 'FAIL' END,
+           CAST(@n AS NVARCHAR(10)) + N' of ' + CAST(@n2 AS NVARCHAR(10)));
+    DROP TABLE #nev;
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N7a severity from EVENT_TYPE', 'FAIL', LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN TRY
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id) VALUES (SYSUTCDATETIME(), 'NO_SUCH_TYPE', N'tests.sql N7b', @m1);
+    INSERT INTO #results VALUES ('N7b unknown event type -> 547 (FK_EVENT_event_type)', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N7b unknown event type -> 547 (FK_EVENT_event_type)', CASE WHEN ERROR_NUMBER() = 547 AND ERROR_MESSAGE() LIKE '%FK_EVENT_event_type%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN TRY
+    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id, transformer_id)
+    SELECT SYSUTCDATETIME(), 'PHASE_UNBALANCE', N'tests.sql N7c', m.meter_id, m.transformer_id FROM [dbo].[METER] AS m WHERE m.meter_id = @m1;
+    INSERT INTO #results VALUES ('N7c event on a meter AND a transformer -> 547 (CK_EVENT_target)', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N7c event on a meter AND a transformer -> 547 (CK_EVENT_target)', CASE WHEN ERROR_NUMBER() = 547 AND ERROR_MESSAGE() LIKE '%CK_EVENT_target%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+
+-- N8 PAYMENT: a bill payment has no user_id (bill_id -> user_id), a service payment has one; HISTORICAL_ACCESS holds the bought period
+BEGIN TRY
+    INSERT INTO [dbo].[PAYMENT] (amount, method, status, user_id, service_type_id)
+    SELECT 1.00, 'CASH', 'COMPLETED', NULL, service_type_id FROM [dbo].[SERVICE_TYPE] WHERE service_name = N'METER_CHECK';
+    INSERT INTO #results VALUES ('N8a service payment without payer -> 547 (CK_PAYMENT_purpose)', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N8a service payment without payer -> 547 (CK_PAYMENT_purpose)', CASE WHEN ERROR_NUMBER() = 547 AND ERROR_MESSAGE() LIKE '%CK_PAYMENT_purpose%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+SELECT @c2n = user_id FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer2@example.cy';
+SELECT @n = COUNT(*) FROM [dbo].[PAYMENT] WHERE bill_id IS NOT NULL AND user_id IS NOT NULL;
+SELECT @n2 = COUNT(*) FROM [dbo].[HISTORICAL_ACCESS] AS ha
+JOIN [dbo].[PAYMENT] AS pay ON pay.payment_id = ha.payment_id
+JOIN [dbo].[SERVICE_TYPE] AS s ON s.service_type_id = pay.service_type_id
+WHERE ha.meter_id = @m3 AND pay.user_id = @c2n AND pay.status = 'COMPLETED' AND s.service_name = N'HISTORICAL_ACCESS';
+SET @s = CAST(DATEFROMPARTS(YEAR(EOMONTH(@today, -1)), MONTH(EOMONTH(@today, -1)), 1) AS DATETIME2(0));
+INSERT INTO #results VALUES ('N8b bill payments have no user_id; the bought period is a HISTORICAL_ACCESS row and still opens the data',
+       CASE WHEN @n = 0 AND @n2 >= 1 AND [dbo].[fn_CanViewReadings](@c2n, @m3, @s, DATEADD(DAY, 1, @s)) = 1 THEN 'PASS' ELSE 'FAIL' END,
+       N'bill payments with user_id: ' + CAST(@n AS NVARCHAR(10)) + N', access rows: ' + CAST(@n2 AS NVARCHAR(10)));
+
+-- N9 GDPR_REQUEST: a retention request keeps only the meter; the list still names its consumer
+BEGIN TRY
+    CREATE TABLE #ngd (gdpr_request_id INT, request_type VARCHAR(30), status VARCHAR(20), submitted_at DATETIME2(0), decided_at DATETIME2(0),
+                       user_id INT, meter_id INT, history NVARCHAR(MAX));
+    SELECT @gdpr = MAX(gdpr_request_id) FROM [dbo].[GDPR_REQUEST] WHERE meter_id = @m11 AND request_type = 'RETENTION_REDUCTION';
+    INSERT INTO #ngd EXEC [dbo].[sp_ListGdprRequests] @off1, NULL, 1, 1, @gdpr;
+    SELECT @n = COUNT(*) FROM [dbo].[GDPR_REQUEST] WHERE gdpr_request_id = @gdpr AND user_id IS NULL;
+    SELECT @n2 = COUNT(*) FROM #ngd WHERE gdpr_request_id = @gdpr AND user_id = @c9 AND meter_id = @m11;
+    INSERT INTO #results VALUES ('N9a retention request stores only the meter; the list shows its consumer',
+           CASE WHEN @n = 1 AND @n2 = 1 THEN 'PASS' ELSE 'FAIL' END, N'stored: ' + CAST(@n AS NVARCHAR(5)) + N', listed: ' + CAST(@n2 AS NVARCHAR(5)));
+    DROP TABLE #ngd;
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N9a retention request stores only the meter', 'FAIL', LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN TRY
+    INSERT INTO [dbo].[GDPR_REQUEST] (request_type, status, user_id, meter_id) VALUES ('RETENTION_REDUCTION', 'SUBMITTED', @c9, @m11);
+    INSERT INTO #results VALUES ('N9b retention request with user AND meter -> 547 (CK_GDPR_REQUEST_target)', 'FAIL', N'no error');
+END TRY
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N9b retention request with user AND meter -> 547 (CK_GDPR_REQUEST_target)', CASE WHEN ERROR_NUMBER() = 547 AND ERROR_MESSAGE() LIKE '%CK_GDPR_REQUEST_target%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+DROP TABLE #nwo, #npr;
 
 /* ===========================================================================
    SUMMARY

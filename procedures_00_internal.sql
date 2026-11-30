@@ -289,5 +289,50 @@ BEGIN
 END;
 GO
 
-PRINT 'procedures_00_internal.sql: 8 internal helpers created.';
+-- [project.pdf §1.1 p.5: district, municipality, parish and postal code of a premise]   (v7, 3NF, 30/11/2026)
+-- The postal area of a premise: one postal code = one parish and one municipality, and a municipality is in one
+-- district. A new municipality or postal code is added. A known postal code given with another parish /
+-- municipality / district is refused (50004): the fact is stored once, so it cannot get two different values
+-- (the insertion / modification anomalies of lecture 21). sp_AddPremise and sp_UpdatePremise call it.
+CREATE OR ALTER PROCEDURE [dbo].[sp__UsePostalArea]
+    @district     NVARCHAR(30),
+    @municipality NVARCHAR(80),
+    @parish       NVARCHAR(80),
+    @postal_code  CHAR(4)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @municipality_id INT, @msg NVARCHAR(400);
+
+    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)
+        THROW 50004, 'Invalid input: the district must be one of the 6 districts.', 1;
+
+    -- a known postal code must name the same area (the locks keep two new premises from adding it twice)
+    IF EXISTS (SELECT 1 FROM [dbo].[POSTAL_AREA] WITH (UPDLOCK, HOLDLOCK) WHERE postal_code = @postal_code)
+    BEGIN
+        SELECT @msg = N'Invalid input: postal code ' + pa.postal_code + N' is ' + pa.parish + N', '
+                      + mu.municipality_name + N', ' + mu.district_name + N'.'
+        FROM [dbo].[POSTAL_AREA] AS pa
+        JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_id = pa.municipality_id
+        WHERE pa.postal_code = @postal_code
+          AND (pa.parish <> @parish OR mu.municipality_name <> @municipality OR mu.district_name <> @district);
+        IF @msg IS NOT NULL
+            THROW 50004, @msg, 1;
+        RETURN;
+    END
+
+    SELECT @municipality_id = municipality_id
+    FROM [dbo].[MUNICIPALITY] WITH (UPDLOCK, HOLDLOCK)
+    WHERE municipality_name = @municipality AND district_name = @district;
+    IF @municipality_id IS NULL
+    BEGIN
+        INSERT INTO [dbo].[MUNICIPALITY] (municipality_name, district_name) VALUES (@municipality, @district);
+        SET @municipality_id = SCOPE_IDENTITY();
+    END
+
+    INSERT INTO [dbo].[POSTAL_AREA] (postal_code, parish, municipality_id) VALUES (@postal_code, @parish, @municipality_id);
+END;
+GO
+
+PRINT 'procedures_00_internal.sql: 9 internal helpers created.';
 GO

@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   drop.sql  -  removes every MDMS-Cy object (schema v6, plus older v3/v4 names)
+   drop.sql  -  removes every MDMS-Cy object (schema v7, plus older v3/v4 names)
    Safe to re-run: drops the FKs that touch MDMS-Cy tables, then views, then the MDMS-Cy tables (other tables stay).
    ============================================================================ */
 SET NOCOUNT ON;
@@ -10,6 +10,9 @@ GO
 -- the foreign keys that touch them are dropped: other tables of the database (e.g. lab exercises) keep theirs.
 DECLARE @mdms TABLE (name SYSNAME PRIMARY KEY);
 INSERT INTO @mdms (name) VALUES
+    (N'WORK_ORDER_NOTIFY'),
+    (N'EVENT_TYPE'),
+    (N'POSTAL_AREA'),
     (N'NOTIFICATION'),
     (N'AUDIT_LOG'),
     (N'GDPR_REQUEST'),

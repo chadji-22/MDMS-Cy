@@ -124,8 +124,8 @@ BEGIN
                  WHERE command_id = @command_id AND status = 'SENT' AND attempt_count = @attempts;
                 IF @@ROWCOUNT = 1
                 BEGIN
-                    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-                    VALUES (@now, 'COMMAND_FAILED', 'WARNING',
+                    INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)   -- severity: EVENT_TYPE
+                    VALUES (@now, 'COMMAND_FAILED',
                             N'Remote command ' + CAST(@command_id AS NVARCHAR(10)) + N' got no ACK after '
                             + CAST(@attempts AS NVARCHAR(10)) + N' attempts.', @meter_id);
                     SET @failed = @failed + 1;

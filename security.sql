@@ -31,6 +31,7 @@ BEGIN TRY
     DENY EXECUTE ON [dbo].[sp__SumSubtree]          TO [mdms_app];
     DENY EXECUTE ON [dbo].[sp__EstimateGaps]        TO [mdms_app];
     DENY EXECUTE ON [dbo].[sp__PurgeMeter]          TO [mdms_app];
+    DENY EXECUTE ON [dbo].[sp__UsePostalArea]       TO [mdms_app];
 
     PRINT 'security.sql: role mdms_app configured.';
 END TRY

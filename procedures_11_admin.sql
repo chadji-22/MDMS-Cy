@@ -238,14 +238,15 @@ BEGIN
     IF @page IS NULL OR @page < 1 SET @page = 1;
     IF @page_size IS NULL OR @page_size NOT BETWEEN 1 AND 500 SET @page_size = 50;
 
-    SELECT e.event_id, e.event_timestamp, e.event_type, e.severity, e.description,
+    SELECT e.event_id, e.event_timestamp, e.event_type, et.severity, e.description,
            e.meter_id, m.serial_number, e.transformer_id, t.name AS transformer_name, e.packet_id,
            (SELECT MAX(w.work_order_id) FROM [dbo].[WORK_ORDER] AS w WHERE w.event_id = e.event_id) AS work_order_id
     FROM [dbo].[EVENT] AS e
+    JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type          -- v7: severity per event type
     LEFT JOIN [dbo].[METER] AS m ON m.meter_id = e.meter_id
     LEFT JOIN [dbo].[TRANSFORMER] AS t ON t.transformer_id = e.transformer_id
     WHERE (@event_type IS NULL OR e.event_type = @event_type)
-      AND (@severity IS NULL OR e.severity = @severity)
+      AND (@severity IS NULL OR et.severity = @severity)
       AND (@from IS NULL OR e.event_timestamp >= @from)
       AND (@to IS NULL OR e.event_timestamp <= @to)
     ORDER BY e.event_timestamp DESC, e.event_id DESC
@@ -270,10 +271,12 @@ BEGIN
     SELECT x.section, x.label_1, x.label_2, x.[value]
     FROM (
         -- meters per district and status (today)
-        SELECT CAST('METERS_BY_DISTRICT_STATUS' AS VARCHAR(40)) AS section, CAST(p.district AS NVARCHAR(100)) AS label_1,
+        SELECT CAST('METERS_BY_DISTRICT_STATUS' AS VARCHAR(40)) AS section, CAST(mu.district_name AS NVARCHAR(100)) AS label_1,
                CAST(m.status AS NVARCHAR(100)) AS label_2, CAST(COUNT(*) AS DECIMAL(20,4)) AS [value]
         FROM [dbo].[METER] AS m JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
-        GROUP BY p.district, m.status
+        JOIN [dbo].[POSTAL_AREA] AS pa ON pa.postal_code = p.postal_code
+        JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_id = pa.municipality_id
+        GROUP BY mu.district_name, m.status
         UNION ALL
         -- readings per status in the window
         SELECT 'READINGS_BY_STATUS', r.status, NULL, COUNT(*)
@@ -289,13 +292,15 @@ BEGIN
         GROUP BY ISNULL(r.vee_rule, 'NONE')
         UNION ALL
         -- consumption (kWh) per month and district, from the final DAY aggregates
-        SELECT 'CONSUMPTION_BY_MONTH_DISTRICT', CONVERT(NVARCHAR(7), a.period_start, 120), p.district, SUM(a.[value])
+        SELECT 'CONSUMPTION_BY_MONTH_DISTRICT', CONVERT(NVARCHAR(7), a.period_start, 120), mu.district_name, SUM(a.[value])
         FROM [dbo].[AGGREGATE] AS a
         JOIN [dbo].[METER] AS m ON m.meter_id = a.meter_id
         JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
+        JOIN [dbo].[POSTAL_AREA] AS pa ON pa.postal_code = p.postal_code
+        JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_id = pa.municipality_id
         WHERE a.period_type = 'DAY' AND a.obis_code = '1.8.0' AND a.is_final = 1
           AND a.period_start >= @from AND a.period_start < @to
-        GROUP BY CONVERT(NVARCHAR(7), a.period_start, 120), p.district
+        GROUP BY CONVERT(NVARCHAR(7), a.period_start, 120), mu.district_name
         UNION ALL
         -- billed and collected amounts per supplier
         SELECT 'BILLED_BY_SUPPLIER', o.name, NULL, SUM(b.amount)
@@ -323,10 +328,11 @@ BEGIN
         GROUP BY w.work_type, w.status
         UNION ALL
         -- events in the window, per type
-        SELECT 'EVENTS_BY_TYPE', e.event_type, e.severity, COUNT(*)
+        SELECT 'EVENTS_BY_TYPE', e.event_type, et.severity, COUNT(*)
         FROM [dbo].[EVENT] AS e
+        JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type
         WHERE e.event_timestamp >= @from AND e.event_timestamp < @to
-        GROUP BY e.event_type, e.severity
+        GROUP BY e.event_type, et.severity
     ) AS x
     ORDER BY x.section, x.label_1, x.label_2;
 END;

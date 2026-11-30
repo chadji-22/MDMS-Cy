@@ -129,7 +129,7 @@ BEGIN
     DECLARE @role VARCHAR(20), @org INT;
     SELECT @role = role_code, @org = organization_id FROM [dbo].[USER_ACCOUNT] WHERE user_id = @actor_user_id;
 
-    SELECT p.district,
+    SELECT mu.district_name AS district,                                   -- v7: from the postal area
            COUNT(DISTINCT p.user_id) AS customers,
            COUNT(*) AS premises,
            SUM(CASE WHEN p.prosumer_scheme <> 'NONE' THEN 1 ELSE 0 END) AS prosumers,
@@ -138,11 +138,13 @@ BEGIN
            SUM(CASE WHEN m.meter_id IS NOT NULL THEN 1 ELSE 0 END) AS meters_installed,
            SUM(CASE WHEN m.status = 'ACTIVE' THEN 1 ELSE 0 END) AS meters_active
     FROM [dbo].[PREMISE] AS p
+    JOIN [dbo].[POSTAL_AREA] AS pa ON pa.postal_code = p.postal_code
+    JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_id = pa.municipality_id
     LEFT JOIN [dbo].[METER] AS m ON m.premise_id = p.premise_id AND m.removed_at IS NULL
     WHERE (@role = 'SUPPLIER' AND p.supplier_org_id = @org)
        OR (@role = 'AGGREGATOR' AND p.aggregator_org_id = @org)
-    GROUP BY p.district
-    ORDER BY p.district;
+    GROUP BY mu.district_name
+    ORDER BY mu.district_name;
 END;
 GO
 

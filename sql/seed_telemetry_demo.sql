@@ -56,7 +56,7 @@ BEGIN
     SELECT @premise = MAX(premise_id) FROM [dbo].[PREMISE] WHERE address = @addr;
 
     EXEC [dbo].[sp_CreateWorkOrder] @off1, 'INSTALLATION', @premise, NULL, NULL, N'seed_telemetry_demo.sql', NULL, NULL;
-    SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @premise;
+    SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @premise;   -- INSTALLATION: no meter yet
     EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech, @s, @e;
     EXEC [dbo].[sp_AcceptWorkOrder] @tech, @wo;
     EXEC [dbo].[sp_StartWorkOrder]  @tech, @wo;

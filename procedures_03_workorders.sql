@@ -42,10 +42,11 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
+        -- v7 (3NF): the meter OR the premise (a meter already names its premise: meter_id -> premise_id)
         INSERT INTO [dbo].[WORK_ORDER] (work_type, origin, description, status, requested_by_user_id,
                                         premise_id, meter_id, service_type_id)
         VALUES (@work_type, 'CONSUMER_REQUEST', @description, 'SUBMITTED', @actor_user_id,
-                @premise_id, @meter_id, @service_id);
+                CASE WHEN @meter_id IS NULL THEN @premise_id END, @meter_id, @service_id);
         SET @new_id = SCOPE_IDENTITY();
         COMMIT TRANSACTION;
         SELECT @new_id AS work_order_id, 'SUBMITTED' AS status;
@@ -99,10 +100,12 @@ BEGIN
     DECLARE @new_id INT;
     BEGIN TRY
         BEGIN TRANSACTION;
+        -- v7 (3NF): the meter OR the premise (an INSTALLATION has no meter yet, so it names the premise)
         INSERT INTO [dbo].[WORK_ORDER] (work_type, origin, description, status, scheduled_start, scheduled_end,
                                         requested_by_user_id, premise_id, meter_id, event_id)
         VALUES (@work_type, CASE WHEN @event_id IS NULL THEN 'OFFICER' ELSE 'EVENT' END, @description, 'SUBMITTED',
-                @scheduled_start, @scheduled_end, @actor_user_id, @premise_id, @meter_id, @event_id);
+                @scheduled_start, @scheduled_end, @actor_user_id,
+                CASE WHEN @meter_id IS NULL THEN @premise_id END, @meter_id, @event_id);
         SET @new_id = SCOPE_IDENTITY();
         COMMIT TRANSACTION;
         SELECT @new_id AS work_order_id, 'SUBMITTED' AS status;
@@ -133,10 +136,12 @@ BEGIN
         THROW 50004, 'Invalid input: the visit needs a start and a later end on the same day.', 1;
 
     DECLARE @district NVARCHAR(30), @found INT;
-    SELECT @found = w.work_order_id, @district = p.district
+    SELECT @found = w.work_order_id, @district = mu.district_name
     FROM [dbo].[WORK_ORDER] AS w
     LEFT JOIN [dbo].[METER] AS m ON m.meter_id = w.meter_id
     LEFT JOIN [dbo].[PREMISE] AS p ON p.premise_id = COALESCE(w.premise_id, m.premise_id)
+    LEFT JOIN [dbo].[POSTAL_AREA] AS pa ON pa.postal_code = p.postal_code
+    LEFT JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_id = pa.municipality_id
     WHERE w.work_order_id = @work_order_id;
     IF @found IS NULL
         THROW 50001, 'Work order not found.', 1;
@@ -270,6 +275,7 @@ END;
 GO
 
 -- [project.pdf §2.2 p.7: findings and evidence; §2.4 p.8: persons to notify after an anti-tamper check; UC-05, UC-14]
+-- v7 (1NF): @persons_to_notify is still one text ("a, b; c"); each person becomes one WORK_ORDER_NOTIFY row.
 CREATE OR ALTER PROCEDURE [dbo].[sp_CompleteWorkOrder]
     @actor_user_id     INT,
     @work_order_id     INT,
@@ -288,19 +294,30 @@ BEGIN
         THROW 50001, 'Work order not found.', 1;
     IF @findings IS NULL OR LTRIM(RTRIM(@findings)) = N''
         THROW 50004, 'Invalid input: the findings are required.', 1;
-    IF @work_type = 'ANTI_TAMPER' AND (@persons_to_notify IS NULL OR LTRIM(RTRIM(@persons_to_notify)) = N'')
+
+    -- one atomic value per person: split on ',' or ';', trim, drop empty entries and repeats
+    DECLARE @notify TABLE (recipient NVARCHAR(500) NOT NULL);
+    INSERT INTO @notify (recipient)
+    SELECT DISTINCT LTRIM(RTRIM(s.[value]))
+    FROM STRING_SPLIT(REPLACE(ISNULL(@persons_to_notify, N''), N';', N','), N',') AS s
+    WHERE LTRIM(RTRIM(s.[value])) <> N'';
+    IF @work_type = 'ANTI_TAMPER' AND NOT EXISTS (SELECT 1 FROM @notify)
         THROW 50004, 'Invalid input: an anti-tamper job needs the persons to notify.', 1;
+    IF EXISTS (SELECT 1 FROM @notify WHERE LEN(recipient) > 150)
+        THROW 50004, 'Invalid input: each person to notify can have at most 150 characters.', 1;
 
     BEGIN TRY
         BEGIN TRANSACTION;
         UPDATE [dbo].[WORK_ORDER]
            SET status = 'COMPLETED', completed_at = SYSUTCDATETIME(), findings = @findings,
-               evidence_path = @evidence_path, persons_to_notify = @persons_to_notify
+               evidence_path = @evidence_path
          WHERE work_order_id = @work_order_id
            AND technician_user_id = @actor_user_id
            AND status = 'IN_PROGRESS';
         IF @@ROWCOUNT = 0
             THROW 50003, 'Work order is not assigned to you, or is not in IN_PROGRESS state.', 1;
+        INSERT INTO [dbo].[WORK_ORDER_NOTIFY] (work_order_id, recipient)
+        SELECT @work_order_id, recipient FROM @notify;
         COMMIT TRANSACTION;
         SELECT @work_order_id AS work_order_id, 'COMPLETED' AS status;
     END TRY
@@ -381,10 +398,11 @@ BEGIN
     ELSE
         SELECT w.work_order_id, w.work_type, w.origin, w.description, w.status, w.created_at,
                w.scheduled_start, w.scheduled_end, w.accepted_at, w.completed_at, w.findings,
-               w.premise_id, p.address AS premise_address, w.meter_id, tech.full_name AS technician_name,
+               p.premise_id, p.address AS premise_address, w.meter_id, tech.full_name AS technician_name,
                s.service_name, s.fee
         FROM [dbo].[WORK_ORDER] AS w
-        LEFT JOIN [dbo].[PREMISE] AS p ON p.premise_id = w.premise_id
+        LEFT JOIN [dbo].[METER] AS m ON m.meter_id = w.meter_id                      -- v7: meter OR premise
+        LEFT JOIN [dbo].[PREMISE] AS p ON p.premise_id = COALESCE(w.premise_id, m.premise_id)
         LEFT JOIN [dbo].[USER_ACCOUNT] AS tech ON tech.user_id = w.technician_user_id
         LEFT JOIN [dbo].[SERVICE_TYPE] AS s ON s.service_type_id = w.service_type_id
         WHERE w.requested_by_user_id = @actor_user_id
@@ -413,14 +431,16 @@ BEGIN
     SELECT w.work_order_id, w.work_type, w.origin, w.description, w.status, w.created_at,
            w.scheduled_start, w.scheduled_end, w.accepted_at, w.completed_at,
            w.requested_by_user_id, w.technician_user_id, tech.full_name AS technician_name,
-           p.premise_id, p.address AS premise_address, p.district, w.meter_id, w.event_id
+           p.premise_id, p.address AS premise_address, mu.district_name AS district, w.meter_id, w.event_id
     FROM [dbo].[WORK_ORDER] AS w
     LEFT JOIN [dbo].[METER] AS m ON m.meter_id = w.meter_id
     LEFT JOIN [dbo].[PREMISE] AS p ON p.premise_id = COALESCE(w.premise_id, m.premise_id)
+    LEFT JOIN [dbo].[POSTAL_AREA] AS pa ON pa.postal_code = p.postal_code
+    LEFT JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_id = pa.municipality_id
     LEFT JOIN [dbo].[USER_ACCOUNT] AS tech ON tech.user_id = w.technician_user_id
     WHERE (@status IS NULL OR w.status = @status)
       AND (@work_type IS NULL OR w.work_type = @work_type)
-      AND (@district IS NULL OR p.district = @district)
+      AND (@district IS NULL OR mu.district_name = @district)
       AND (@work_order_id IS NULL OR w.work_order_id = @work_order_id)
     ORDER BY w.created_at DESC, w.work_order_id DESC
     OFFSET (@page - 1) * @page_size ROWS FETCH NEXT @page_size ROWS ONLY;
@@ -451,10 +471,13 @@ BEGIN
        OR (@role = 'TECHNICIAN' AND ISNULL(@technician, 0) <> @actor_user_id)
         THROW 50002, 'Permission denied: not your work order.', 1;
 
+    -- persons_to_notify (last column): the WORK_ORDER_NOTIFY rows joined back into one text, as before v7
     SELECT w.work_order_id, w.work_type, w.origin, w.status AS current_status, w.description, w.findings,
            w.scheduled_start, w.scheduled_end, w.completed_at,
            l.logged_at, l.action, l.old_state, l.new_state, l.comment, l.actor_type, l.mechanism,
-           l.user_id AS actor_user_id, u.full_name AS actor_name
+           l.user_id AS actor_user_id, u.full_name AS actor_name,
+           (SELECT STRING_AGG(n.recipient, N', ') WITHIN GROUP (ORDER BY n.recipient)
+            FROM [dbo].[WORK_ORDER_NOTIFY] AS n WHERE n.work_order_id = w.work_order_id) AS persons_to_notify
     FROM [dbo].[WORK_ORDER] AS w
     LEFT JOIN [dbo].[AUDIT_LOG] AS l ON l.object_type = 'WORK_ORDER' AND l.object_id = CAST(w.work_order_id AS VARCHAR(30))
     LEFT JOIN [dbo].[USER_ACCOUNT] AS u ON u.user_id = l.user_id

@@ -665,7 +665,7 @@ BEGIN
         THROW 50004, 'Invalid input: date, start and end are required and the end must be after the start.', 1;
     IF @avail_date < CAST(SYSUTCDATETIME() AS DATE)
         THROW 50004, 'Invalid input: the date cannot be in the past.', 1;
-    IF @district IS NULL OR @district NOT IN (N'Λευκωσία', N'Λεμεσός', N'Λάρνακα', N'Πάφος', N'Αμμόχωστος', N'Κερύνεια')
+    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- v7: DISTRICT table
         THROW 50004, 'Invalid input: the district must be one of the 6 districts.', 1;
 
     BEGIN TRY

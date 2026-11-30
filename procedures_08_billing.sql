@@ -221,8 +221,9 @@ BEGIN
         IF @amount > @remaining
             THROW 50004, 'Invalid input: the amount is more than what is left to pay.', 1;
 
+        -- v7 (3NF): no user_id, the payer is the bill's consumer (bill_id -> user_id, checked above)
         INSERT INTO [dbo].[PAYMENT] (amount, method, status, transaction_reference, user_id, bill_id)
-        VALUES (@amount, @method, 'COMPLETED', @transaction_reference, @actor_user_id, @bill_id);
+        VALUES (@amount, @method, 'COMPLETED', @transaction_reference, NULL, @bill_id);
         SET @new_id = SCOPE_IDENTITY();
         COMMIT TRANSACTION;
 
@@ -389,11 +390,15 @@ BEGIN
       AND (@to   IS NULL OR v.issue_date <= @to)
     ORDER BY v.issue_date DESC, v.bill_id DESC;
 
+    -- v7: the payer of a bill payment is the bill's consumer; the historical access bought is in HISTORICAL_ACCESS.
+    -- Same columns as before (access_meter_id, access_from, access_to are NULL for other payments).
     SELECT pay.payment_id, pay.payment_date, pay.amount, pay.method, pay.status, pay.transaction_reference,
-           pay.bill_id, s.service_name, pay.access_meter_id, pay.access_from, pay.access_to
+           pay.bill_id, s.service_name, ha.meter_id AS access_meter_id, ha.access_from, ha.access_to
     FROM [dbo].[PAYMENT] AS pay
+    LEFT JOIN [dbo].[BILL] AS b ON b.bill_id = pay.bill_id
     LEFT JOIN [dbo].[SERVICE_TYPE] AS s ON s.service_type_id = pay.service_type_id
-    WHERE pay.user_id = @actor_user_id
+    LEFT JOIN [dbo].[HISTORICAL_ACCESS] AS ha ON ha.payment_id = pay.payment_id
+    WHERE COALESCE(pay.user_id, b.user_id) = @actor_user_id
       AND (@from IS NULL OR pay.payment_date >= CAST(@from AS DATETIME2(0)))
       AND (@to   IS NULL OR pay.payment_date < DATEADD(DAY, 1, CAST(@to AS DATETIME2(0))))
     ORDER BY pay.payment_date DESC, pay.payment_id DESC;

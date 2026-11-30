@@ -68,8 +68,9 @@ BEGIN
                 @premise_id, @actor_user_id);
         SET @new_id = SCOPE_IDENTITY();
 
+        -- v7 (3NF): the job now names the new meter, and reaches the premise through it (meter_id -> premise_id)
         UPDATE [dbo].[WORK_ORDER]
-           SET meter_id = @new_id
+           SET meter_id = @new_id, premise_id = NULL
          WHERE work_order_id = @work_order_id
            AND technician_user_id = @actor_user_id
            AND status IN ('ACCEPTED', 'IN_PROGRESS');
@@ -370,13 +371,15 @@ BEGIN
            m.installation_photo, m.retention_months,
            mt.meter_type_id, mt.type_name, mt.connection_phases, mt.max_amps,
            t.transformer_id, t.name AS transformer_name,
-           p.premise_id, p.address AS premise_address, p.district,
+           p.premise_id, p.address AS premise_address, mu.district_name AS district,
            d.document_id, d.doc_type, d.doc_code, d.issue_date, d.expiry_date, d.file_path,
            d.approval_status AS document_status
     FROM [dbo].[METER] AS m
     JOIN [dbo].[METER_TYPE] AS mt ON mt.meter_type_id = m.meter_type_id
     JOIN [dbo].[TRANSFORMER] AS t ON t.transformer_id = m.transformer_id
     JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
+    JOIN [dbo].[POSTAL_AREA] AS pa ON pa.postal_code = p.postal_code
+    JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_id = pa.municipality_id
     LEFT JOIN [dbo].[DOCUMENT] AS d ON d.meter_id = m.meter_id
     WHERE m.meter_id = @meter_id
     ORDER BY d.doc_type;

@@ -89,7 +89,7 @@ EXEC [dbo].[sp_GetPremiseEvents] @c1, @p1, NULL, NULL;
 
 PRINT '=== UC-05  Fault request -> assignment -> decline -> history -> cancel ===';
 EXEC [dbo].[sp_SubmitServiceRequest] @c3, @p5, NULL, 'FAULT_REPAIR', N'Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη';
-SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @p5 AND origin = 'CONSUMER_REQUEST';
+SELECT @wo = MAX(w.work_order_id) FROM [dbo].[WORK_ORDER] AS w LEFT JOIN [dbo].[METER] AS wm ON wm.meter_id = w.meter_id WHERE COALESCE(w.premise_id, wm.premise_id) = @p5 AND w.origin = 'CONSUMER_REQUEST';   -- v7: meter OR premise
 EXEC [dbo].[sp_FindAvailableTechnicians] @off1, @visit, '13:00', '14:00', N'Λευκωσία', N'Ηλεκτρολόγος Α΄';
 SET @s = DATEADD(HOUR, 13, CAST(@visit AS DATETIME2(0)));  SET @e = DATEADD(HOUR, 1, @s);
 EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech1, @s, @e;

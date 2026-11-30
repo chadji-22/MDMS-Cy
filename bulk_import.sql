@@ -37,14 +37,16 @@ IF EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT])
 DECLARE @separator NCHAR(1) = CASE WHEN LEFT(@path, 1) = N'/' THEN N'/' ELSE N'\' END;
 IF RIGHT(@path, 1) <> @separator SET @path += @separator;
 
--- foreign-key order; ROLE, OBIS_CODE and SERVICE_TYPE already hold the reference rows of create.sql
+-- foreign-key order (31 tables, schema v7); ROLE, DISTRICT, OBIS_CODE, EVENT_TYPE and SERVICE_TYPE already hold
+-- the reference rows of create.sql
 DECLARE @tables TABLE (seq INT IDENTITY(1,1), name SYSNAME, has_reference_rows BIT);
 INSERT INTO @tables (name, has_reference_rows) VALUES
- (N'ROLE', 1), (N'ORGANIZATION', 0), (N'USER_ACCOUNT', 0), (N'TECHNICIAN_AVAILABILITY', 0), (N'TRANSFORMER', 0),
- (N'PREMISE', 0), (N'METER_TYPE', 0), (N'METER', 0), (N'DOCUMENT', 0), (N'OBIS_CODE', 1), (N'TELEMETRY_PACKET', 0),
- (N'METER_READING', 0), (N'TRANSFORMER_READING', 0), (N'AGGREGATE', 0), (N'TRANSFORMER_CURRENT_STATE', 0),
- (N'EVENT', 0), (N'SERVICE_TYPE', 1), (N'WORK_ORDER', 0), (N'REMOTE_COMMAND', 0), (N'TARIFF', 0), (N'BILL', 0),
- (N'PAYMENT', 0), (N'GDPR_REQUEST', 0), (N'AUDIT_LOG', 0);
+ (N'ROLE', 1), (N'ORGANIZATION', 0), (N'USER_ACCOUNT', 0), (N'DISTRICT', 1), (N'TECHNICIAN_AVAILABILITY', 0),
+ (N'TRANSFORMER', 0), (N'MUNICIPALITY', 0), (N'POSTAL_AREA', 0), (N'PREMISE', 0), (N'METER_TYPE', 0), (N'METER', 0),
+ (N'DOCUMENT', 0), (N'OBIS_CODE', 1), (N'TELEMETRY_PACKET', 0), (N'METER_READING', 0), (N'TRANSFORMER_READING', 0),
+ (N'AGGREGATE', 0), (N'TRANSFORMER_CURRENT_STATE', 0), (N'EVENT_TYPE', 1), (N'EVENT', 0), (N'NOTIFICATION', 0),
+ (N'SERVICE_TYPE', 1), (N'WORK_ORDER', 0), (N'WORK_ORDER_NOTIFY', 0), (N'REMOTE_COMMAND', 0), (N'TARIFF', 0),
+ (N'BILL', 0), (N'PAYMENT', 0), (N'HISTORICAL_ACCESS', 0), (N'GDPR_REQUEST', 0), (N'AUDIT_LOG', 0);
 
 -- Import each file in one statement. TRANSFORMER references itself, so its parents and children
 -- are present together when the foreign key is checked.

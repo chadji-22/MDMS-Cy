@@ -77,8 +77,8 @@ BEGIN TRY
     INSERT INTO #results (test, result, detail)
     SELECT 'T1b same packet again -> MATCHED, 0 readings, DUPLICATE_READING event, still 2 readings in the slot',
            CASE WHEN @ms = 'MATCHED' AND @n = 0 AND @pid <> @pid1
-                     AND EXISTS (SELECT 1 FROM [dbo].[EVENT]
-                                 WHERE packet_id = @pid AND event_type = 'DUPLICATE_READING' AND severity = 'INFO' AND meter_id = @m)
+                     AND EXISTS (SELECT 1 FROM [dbo].[EVENT] AS e JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type
+                                 WHERE e.packet_id = @pid AND e.event_type = 'DUPLICATE_READING' AND et.severity = 'INFO' AND e.meter_id = @m)
                      AND (SELECT COUNT(*) FROM [dbo].[METER_READING]
                           WHERE meter_id = @m AND reading_timestamp = '2025-06-10T10:15:00') = 2
                      AND NOT EXISTS (SELECT 1 FROM [dbo].[METER_READING] WHERE packet_id = @pid)
@@ -106,8 +106,8 @@ BEGIN TRY
                      AND EXISTS (SELECT 1 FROM [dbo].[TELEMETRY_PACKET]
                                  WHERE packet_id = @pid AND match_status = 'UNMATCHED' AND meter_id IS NULL
                                    AND meter_network_id = 'DEMO-UNKNOWN-001' AND ISJSON(raw_payload) = 1)
-                     AND EXISTS (SELECT 1 FROM [dbo].[EVENT]
-                                 WHERE packet_id = @pid AND event_type = 'PACKET_UNMATCHED' AND severity = 'WARNING')
+                     AND EXISTS (SELECT 1 FROM [dbo].[EVENT] AS e JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type
+                                 WHERE e.packet_id = @pid AND e.event_type = 'PACKET_UNMATCHED' AND et.severity = 'WARNING')
                      AND NOT EXISTS (SELECT 1 FROM [dbo].[METER_READING] WHERE packet_id = @pid)
                 THEN 'PASS' ELSE 'FAIL' END,
            CONCAT(@ms, ' / readings ', @n);
@@ -147,9 +147,10 @@ SELECT result, COUNT(*) AS tests FROM #results GROUP BY result;
 
 -- what the tests stored (the inspection queries of the first version)
 SELECT p.packet_id, p.meter_network_id, p.transmission_timestamp, p.match_status, p.meter_id,
-       e.event_type, e.severity
+       e.event_type, et.severity
 FROM [dbo].[TELEMETRY_PACKET] AS p
 LEFT JOIN [dbo].[EVENT] AS e ON e.packet_id = p.packet_id
+LEFT JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type
 WHERE p.meter_network_id IN ('DEMO-NET-001', 'DEMO-UNKNOWN-001')
   AND p.transmission_timestamp >= @d0 AND p.transmission_timestamp < @d1
 ORDER BY p.packet_id, e.event_id;

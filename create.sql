@@ -2,6 +2,18 @@
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
    create.sql  -  Relational Schema v6 FINAL (T-SQL, Microsoft SQL Server 2022/2025)
 
+   v7 = v6 normalized to 3NF (30/11/2026, lectures 21-24; full analysis in docx/src/normalization_3NF.md):
+     * PREMISE: postal_code -> parish, municipality -> district was a transitive dependency. Now
+       PREMISE.postal_code -> POSTAL_AREA(parish, municipality_id) -> MUNICIPALITY -> DISTRICT.
+     * WORK_ORDER: the multivalued persons_to_notify became WORK_ORDER_NOTIFY (1NF); meter_id XOR
+       premise_id, because meter_id -> premise_id (3NF).
+     * EVENT: event_type -> severity moved to EVENT_TYPE; meter_id and transformer_id never both set.
+     * PAYMENT: a bill payment no longer repeats the payer (bill_id -> user_id); the bought historical
+       access (meter and dates) moved to HISTORICAL_ACCESS (no columns that are NULL on most rows).
+     * GDPR_REQUEST: a retention request keeps the meter only (meter_id -> premise -> user).
+     * TECHNICIAN_AVAILABILITY.district references DISTRICT instead of a fixed CHECK list.
+     The procedures keep their parameters and result columns, so the PHP pages are unchanged.
+
    v6 = v5 + fixes from the verification against project.pdf (11/11/2026):
      * TRANSFORMER has an optional rectangle (min/max lat/lon) = its Geofence
        area, so a meter's coordinates can be placed in a Geofence [§4.1 p.9].
@@ -25,7 +37,8 @@
        VEE values live on METER_READING, every other trail in AUDIT_LOG.
      * Information is stored once (no duplicated columns or parallel tables).
 
-   25 tables (NOTIFICATION added 22/11/2026, task B11), 0 junction tables, 1 weak entity (TECHNICIAN_AVAILABILITY).
+   31 tables (NOTIFICATION added 22/11/2026, task B11; 6 tables of the 3NF decomposition added 30/11/2026),
+   0 junction tables, 3 weak entities (TECHNICIAN_AVAILABILITY, WORK_ORDER_NOTIFY, HISTORICAL_ACCESS).
    All DATETIME2 values are UTC. Constraint names: PK_/UQ_/CK_/DF_/FK_.
    ============================================================================ */
 
@@ -39,6 +52,9 @@ GO
 -- the foreign keys that touch them are dropped: other tables of the database (e.g. lab exercises) keep theirs.
 DECLARE @mdms TABLE (name SYSNAME PRIMARY KEY);
 INSERT INTO @mdms (name) VALUES
+    (N'WORK_ORDER_NOTIFY'),
+    (N'EVENT_TYPE'),
+    (N'POSTAL_AREA'),
     (N'NOTIFICATION'),
     (N'AUDIT_LOG'),
     (N'GDPR_REQUEST'),
@@ -202,11 +218,10 @@ CREATE TABLE dbo.TECHNICIAN_AVAILABILITY (
     avail_date   DATE           NOT NULL,
     start_time   TIME(0)        NOT NULL,
     end_time     TIME(0)        NOT NULL,
-    district     NVARCHAR(30)   NOT NULL,
+    district     NVARCHAR(30)   NOT NULL,                     -- FK to DISTRICT (v7: was a fixed CHECK list)
 
     CONSTRAINT PK_TECHNICIAN_AVAILABILITY PRIMARY KEY (user_id, avail_date, start_time),
-    CONSTRAINT CK_TECHNICIAN_AVAILABILITY_time CHECK (end_time > start_time),
-    CONSTRAINT CK_TECHNICIAN_AVAILABILITY_district CHECK (district IN (N'Λευκωσία', N'Λεμεσός', N'Λάρνακα', N'Πάφος', N'Αμμόχωστος', N'Κερύνεια'))
+    CONSTRAINT CK_TECHNICIAN_AVAILABILITY_time CHECK (end_time > start_time)
 );
 GO
 
@@ -250,16 +265,44 @@ GO
    3. PREMISES AND METERS   [§1.1 p.5; §2.3 p.7-8]
    ============================================================================ */
 
+-- Administrative areas (v7, 3NF). The old PREMISE held district, municipality and parish next to the postal code:
+-- postal_code -> parish, municipality and municipality -> district are facts about the AREA, not about the premise
+-- (transitive dependencies on premise_id). Each fact is now stored once.  [§1.1 p.5; lecture 23 3NF]
+CREATE TABLE dbo.DISTRICT (
+    district_name  NVARCHAR(30)  NOT NULL,                       -- the 6 districts of Cyprus (reference data, section 12)
+
+    CONSTRAINT PK_DISTRICT PRIMARY KEY (district_name)
+);
+GO
+
+CREATE TABLE dbo.MUNICIPALITY (
+    municipality_id    INT IDENTITY(1,1)  NOT NULL,
+    municipality_name  NVARCHAR(80)       NOT NULL,
+    district_name      NVARCHAR(30)       NOT NULL,
+
+    CONSTRAINT PK_MUNICIPALITY PRIMARY KEY (municipality_id),
+    CONSTRAINT UQ_MUNICIPALITY_name_district UNIQUE (municipality_name, district_name)
+);
+GO
+
+-- one row per postal code: the code decides parish and municipality (and through it the district)
+CREATE TABLE dbo.POSTAL_AREA (
+    postal_code      CHAR(4)       NOT NULL,
+    parish           NVARCHAR(80)  NOT NULL,
+    municipality_id  INT           NOT NULL,
+
+    CONSTRAINT PK_POSTAL_AREA PRIMARY KEY (postal_code),
+    CONSTRAINT CK_POSTAL_AREA_postal_code CHECK (postal_code LIKE '[0-9][0-9][0-9][0-9]')
+);
+GO
+
 CREATE TABLE dbo.PREMISE (
     premise_id               INT IDENTITY(1,1)  NOT NULL,        -- the Premise ID [§1.1 p.5]
     address                  NVARCHAR(250)      NOT NULL,
     latitude                 DECIMAL(9,6)       NOT NULL,
     longitude                DECIMAL(9,6)       NOT NULL,
     usage_type               VARCHAR(20)        NOT NULL,
-    district                 NVARCHAR(30)       NOT NULL,        -- administrative area kept as columns (no lookup tables, instructor)
-    municipality             NVARCHAR(80)       NOT NULL,
-    parish                   NVARCHAR(80)       NOT NULL,
-    postal_code              CHAR(4)            NOT NULL,
+    postal_code              CHAR(4)            NOT NULL,        -- FK to POSTAL_AREA: parish, municipality, district
     prosumer_scheme          VARCHAR(20)        NOT NULL  CONSTRAINT DF_PREMISE_prosumer_scheme DEFAULT 'NONE',  -- [§1.2 p.5]
     monthly_threshold_kwh    DECIMAL(18,4)      NULL,            -- consumption alert threshold [§1.2 p.6]
     user_id                  INT                NOT NULL,        -- consumer who registered the premise [§II.Α p.3, §1.1 p.5]
@@ -268,8 +311,6 @@ CREATE TABLE dbo.PREMISE (
 
     CONSTRAINT PK_PREMISE PRIMARY KEY (premise_id),
     CONSTRAINT CK_PREMISE_usage_type CHECK (usage_type IN ('RESIDENTIAL', 'COMMERCIAL', 'INDUSTRIAL', 'AGRICULTURAL')),
-    CONSTRAINT CK_PREMISE_district CHECK (district IN (N'Λευκωσία', N'Λεμεσός', N'Λάρνακα', N'Πάφος', N'Αμμόχωστος', N'Κερύνεια')),
-    CONSTRAINT CK_PREMISE_postal_code CHECK (postal_code LIKE '[0-9][0-9][0-9][0-9]'),
     CONSTRAINT CK_PREMISE_prosumer_scheme CHECK (prosumer_scheme IN ('NONE', 'NET_METERING', 'NET_BILLING')),
     CONSTRAINT CK_PREMISE_threshold CHECK (monthly_threshold_kwh IS NULL OR monthly_threshold_kwh > 0),
     CONSTRAINT CK_PREMISE_lat CHECK (latitude BETWEEN -90 AND 90),
@@ -473,20 +514,32 @@ GO
    5. OPERATIONS: EVENTS, WORK ORDERS, REMOTE COMMANDS   [§1.3 p.6; §2.2 p.7; §2.4 p.8]
    ============================================================================ */
 
+-- EVENT_TYPE (v7, 3NF): every event type has one severity (event_type -> severity), so the severity is stored
+-- once here instead of on every EVENT row. Reference data in section 12.  [§2.4 p.8; lecture 23 3NF]
+CREATE TABLE dbo.EVENT_TYPE (
+    event_type   VARCHAR(40)    NOT NULL,
+    severity     VARCHAR(10)    NOT NULL,
+    description  NVARCHAR(200)  NULL,
+
+    CONSTRAINT PK_EVENT_TYPE PRIMARY KEY (event_type),
+    CONSTRAINT CK_EVENT_TYPE_severity CHECK (severity IN ('INFO', 'WARNING', 'CRITICAL'))
+);
+GO
+
 -- EVENT: telemetry / grid incidents (Event Log)  [§2.4 p.8; §3.1 p.8]
+-- The source is a meter OR a transformer (a meter already belongs to a transformer: meter_id -> transformer_id).
 CREATE TABLE dbo.EVENT (
     event_id         BIGINT IDENTITY(1,1)  NOT NULL,
     event_timestamp  DATETIME2(0)          NOT NULL,
-    event_type       VARCHAR(40)           NOT NULL,
-    severity         VARCHAR(10)           NOT NULL,
+    event_type       VARCHAR(40)           NOT NULL,              -- FK to EVENT_TYPE (gives the severity)
     description      NVARCHAR(500)         NULL,
     meter_id         INT                   NULL,
     transformer_id   INT                   NULL,
     packet_id        BIGINT                NULL,
 
     CONSTRAINT PK_EVENT PRIMARY KEY (event_id),
-    CONSTRAINT CK_EVENT_severity CHECK (severity IN ('INFO', 'WARNING', 'CRITICAL')),
-    CONSTRAINT CK_EVENT_source CHECK (meter_id IS NOT NULL OR transformer_id IS NOT NULL OR packet_id IS NOT NULL)
+    CONSTRAINT CK_EVENT_source CHECK (meter_id IS NOT NULL OR transformer_id IS NOT NULL OR packet_id IS NOT NULL),
+    CONSTRAINT CK_EVENT_target CHECK (NOT (meter_id IS NOT NULL AND transformer_id IS NOT NULL))
 );
 GO
 
@@ -527,6 +580,8 @@ GO
 
 -- WORK_ORDER: also the consumer's check / fault request (one table instead of SERVICE_REQUEST + WORK_ORDER)
 -- [§1.3 p.6 request with status, assigned to a technician; §2.2 p.7; §2.4 p.8 anti-tamper checks]
+-- v7: the target is a meter OR a premise, never both (meter_id -> premise_id through METER). A job on a meter
+-- reaches its premise through METER; only an INSTALLATION (no meter yet) points to the premise itself.
 CREATE TABLE dbo.WORK_ORDER (
     work_order_id         INT IDENTITY(1,1)  NOT NULL,
     work_type             VARCHAR(20)        NOT NULL,
@@ -540,7 +595,6 @@ CREATE TABLE dbo.WORK_ORDER (
     completed_at          DATETIME2(0)       NULL,
     findings              NVARCHAR(2000)     NULL,
     evidence_path         VARCHAR(500)       NULL,
-    persons_to_notify     NVARCHAR(500)      NULL,               -- [§2.4 p.8]
     requested_by_user_id  INT                NOT NULL,           -- consumer or officer
     technician_user_id    INT                NULL,
     premise_id            INT                NULL,
@@ -552,11 +606,21 @@ CREATE TABLE dbo.WORK_ORDER (
     CONSTRAINT CK_WORK_ORDER_type CHECK (work_type IN ('INSTALLATION', 'REPLACEMENT', 'TECHNICAL_CHECK', 'FAULT_REPAIR', 'ANTI_TAMPER')),
     CONSTRAINT CK_WORK_ORDER_origin CHECK (origin IN ('CONSUMER_REQUEST', 'EVENT', 'OFFICER')),
     CONSTRAINT CK_WORK_ORDER_status CHECK (status IN ('SUBMITTED', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
-    CONSTRAINT CK_WORK_ORDER_target CHECK (premise_id IS NOT NULL OR meter_id IS NOT NULL),
+    CONSTRAINT CK_WORK_ORDER_target CHECK ((meter_id IS NOT NULL AND premise_id IS NULL) OR (meter_id IS NULL AND premise_id IS NOT NULL)),
     CONSTRAINT CK_WORK_ORDER_event CHECK (origin <> 'EVENT' OR event_id IS NOT NULL),
     CONSTRAINT CK_WORK_ORDER_assigned CHECK (status IN ('SUBMITTED', 'CANCELLED') OR technician_user_id IS NOT NULL),
     CONSTRAINT CK_WORK_ORDER_completed CHECK (status <> 'COMPLETED' OR completed_at IS NOT NULL),
     CONSTRAINT CK_WORK_ORDER_schedule CHECK (scheduled_end IS NULL OR scheduled_start IS NULL OR scheduled_end >= scheduled_start)
+);
+GO
+
+-- WORK_ORDER_NOTIFY (v7, 1NF): the persons to notify after a job, one row each (was one comma-separated
+-- string in WORK_ORDER.persons_to_notify, a multivalued attribute).  [§2.4 p.8]
+CREATE TABLE dbo.WORK_ORDER_NOTIFY (
+    work_order_id  INT            NOT NULL,
+    recipient      NVARCHAR(150)  NOT NULL,
+
+    CONSTRAINT PK_WORK_ORDER_NOTIFY PRIMARY KEY (work_order_id, recipient)
 );
 GO
 
@@ -624,6 +688,8 @@ GO
 
 -- PAYMENT: pays a bill (instalments allowed) OR a service fee; paid historical access is a service payment
 -- [§1.3 p.6; §1.2 p.6 "πρόσθετη χρέωση" for previous months]
+-- v7 (3NF): a bill payment does not repeat the payer, because bill_id -> user_id (BILL.user_id; only the bill's
+-- consumer may pay it, sp_PayBill). user_id is stored only for a service payment, which has no bill.
 CREATE TABLE dbo.PAYMENT (
     payment_id             INT IDENTITY(1,1)  NOT NULL,
     payment_date           DATETIME2(0)       NOT NULL  CONSTRAINT DF_PAYMENT_payment_date DEFAULT SYSUTCDATETIME(),
@@ -631,22 +697,31 @@ CREATE TABLE dbo.PAYMENT (
     method                 VARCHAR(20)        NOT NULL,
     status                 VARCHAR(20)        NOT NULL  CONSTRAINT DF_PAYMENT_status DEFAULT 'COMPLETED',
     transaction_reference  VARCHAR(60)        NULL,
-    access_from            DATE               NULL,              -- historical access bought
-    access_to              DATE               NULL,
-    user_id                INT                NOT NULL,
+    user_id                INT                NULL,              -- payer of a service fee (NULL for a bill payment)
     bill_id                INT                NULL,
     service_type_id        INT                NULL,
-    access_meter_id        INT                NULL,
 
     CONSTRAINT PK_PAYMENT PRIMARY KEY (payment_id),
     CONSTRAINT CK_PAYMENT_amount CHECK (amount > 0),
     CONSTRAINT CK_PAYMENT_method CHECK (method IN ('BANK_TRANSFER', 'CARD', 'CASH', 'DIRECT_DEBIT')),
     CONSTRAINT CK_PAYMENT_status CHECK (status IN ('PENDING', 'COMPLETED', 'FAILED', 'REFUNDED')),
-    CONSTRAINT CK_PAYMENT_purpose CHECK ((CASE WHEN bill_id IS NULL THEN 0 ELSE 1 END + CASE WHEN service_type_id IS NULL THEN 0 ELSE 1 END) = 1),
-    CONSTRAINT CK_PAYMENT_access CHECK (
-           (access_meter_id IS NULL AND access_from IS NULL AND access_to IS NULL)
-        OR (access_meter_id IS NOT NULL AND service_type_id IS NOT NULL AND access_from IS NOT NULL
-            AND access_to IS NOT NULL AND access_to >= access_from))
+    CONSTRAINT CK_PAYMENT_purpose CHECK (
+           (bill_id IS NOT NULL AND service_type_id IS NULL AND user_id IS NULL)
+        OR (bill_id IS NULL AND service_type_id IS NOT NULL AND user_id IS NOT NULL))
+);
+GO
+
+-- HISTORICAL_ACCESS (v7): the past period of a meter that a HISTORICAL_ACCESS payment bought [§1.2 p.6].
+-- Was three PAYMENT columns that were NULL on every other payment (lecture 21, guideline 3: avoid NULLs).
+-- One row per such payment: payment_id is the key and the link (1:1, weak entity of PAYMENT).
+CREATE TABLE dbo.HISTORICAL_ACCESS (
+    payment_id   INT   NOT NULL,
+    meter_id     INT   NOT NULL,
+    access_from  DATE  NOT NULL,
+    access_to    DATE  NOT NULL,
+
+    CONSTRAINT PK_HISTORICAL_ACCESS PRIMARY KEY (payment_id),
+    CONSTRAINT CK_HISTORICAL_ACCESS_dates CHECK (access_to >= access_from)
 );
 GO
 
@@ -655,19 +730,23 @@ GO
    ============================================================================ */
 
 -- GDPR_REQUEST: stage-by-stage reviews (submission, review, pre-approval, final approval) are AUDIT_LOG rows
+-- v7 (3NF): a RETENTION_REDUCTION keeps only the meter; its consumer follows from meter_id -> premise_id -> user_id
+-- (only the owner may ask, sp_SubmitGdprRequest). RIGHT_TO_BE_FORGOTTEN keeps only the user.
 CREATE TABLE dbo.GDPR_REQUEST (
     gdpr_request_id  INT IDENTITY(1,1)  NOT NULL,
     request_type     VARCHAR(30)        NOT NULL,
     status           VARCHAR(20)        NOT NULL  CONSTRAINT DF_GDPR_REQUEST_status DEFAULT 'SUBMITTED',
     submitted_at     DATETIME2(0)       NOT NULL  CONSTRAINT DF_GDPR_REQUEST_submitted_at DEFAULT SYSUTCDATETIME(),
     decided_at       DATETIME2(0)       NULL,
-    user_id          INT                NOT NULL,
+    user_id          INT                NULL,                    -- right to be forgotten [§1.4 p.6]
     meter_id         INT                NULL,                    -- retention reduction is per meter [§1.4 p.7]
 
     CONSTRAINT PK_GDPR_REQUEST PRIMARY KEY (gdpr_request_id),
     CONSTRAINT CK_GDPR_REQUEST_type CHECK (request_type IN ('RIGHT_TO_BE_FORGOTTEN', 'RETENTION_REDUCTION')),
     CONSTRAINT CK_GDPR_REQUEST_status CHECK (status IN ('SUBMITTED', 'UNDER_REVIEW', 'PRE_APPROVED', 'APPROVED', 'REJECTED', 'EXECUTED')),
-    CONSTRAINT CK_GDPR_REQUEST_meter CHECK (request_type <> 'RETENTION_REDUCTION' OR meter_id IS NOT NULL)
+    CONSTRAINT CK_GDPR_REQUEST_target CHECK (
+           (request_type = 'RIGHT_TO_BE_FORGOTTEN' AND user_id IS NOT NULL AND meter_id IS NULL)
+        OR (request_type = 'RETENTION_REDUCTION'   AND meter_id IS NOT NULL AND user_id IS NULL))
 );
 GO
 
@@ -699,10 +778,16 @@ ALTER TABLE dbo.USER_ACCOUNT ADD
     CONSTRAINT FK_USER_ACCOUNT_role         FOREIGN KEY (role_code)       REFERENCES dbo.ROLE(role_code),
     CONSTRAINT FK_USER_ACCOUNT_organization FOREIGN KEY (organization_id) REFERENCES dbo.ORGANIZATION(organization_id);
 ALTER TABLE dbo.TECHNICIAN_AVAILABILITY ADD
-    CONSTRAINT FK_TECHNICIAN_AVAILABILITY_user FOREIGN KEY (user_id) REFERENCES dbo.USER_ACCOUNT(user_id) ON DELETE CASCADE;
+    CONSTRAINT FK_TECHNICIAN_AVAILABILITY_user     FOREIGN KEY (user_id)  REFERENCES dbo.USER_ACCOUNT(user_id) ON DELETE CASCADE,
+    CONSTRAINT FK_TECHNICIAN_AVAILABILITY_district FOREIGN KEY (district) REFERENCES dbo.DISTRICT(district_name);
 ALTER TABLE dbo.TRANSFORMER ADD
     CONSTRAINT FK_TRANSFORMER_parent FOREIGN KEY (parent_transformer_id) REFERENCES dbo.TRANSFORMER(transformer_id);
+ALTER TABLE dbo.MUNICIPALITY ADD
+    CONSTRAINT FK_MUNICIPALITY_district FOREIGN KEY (district_name) REFERENCES dbo.DISTRICT(district_name);
+ALTER TABLE dbo.POSTAL_AREA ADD
+    CONSTRAINT FK_POSTAL_AREA_municipality FOREIGN KEY (municipality_id) REFERENCES dbo.MUNICIPALITY(municipality_id);
 ALTER TABLE dbo.PREMISE ADD
+    CONSTRAINT FK_PREMISE_postal_area FOREIGN KEY (postal_code)       REFERENCES dbo.POSTAL_AREA(postal_code),
     CONSTRAINT FK_PREMISE_user       FOREIGN KEY (user_id)           REFERENCES dbo.USER_ACCOUNT(user_id),
     CONSTRAINT FK_PREMISE_supplier   FOREIGN KEY (supplier_org_id)   REFERENCES dbo.ORGANIZATION(organization_id),
     CONSTRAINT FK_PREMISE_aggregator FOREIGN KEY (aggregator_org_id) REFERENCES dbo.ORGANIZATION(organization_id);
@@ -732,6 +817,7 @@ ALTER TABLE dbo.TRANSFORMER_CURRENT_STATE ADD
     CONSTRAINT FK_TRANSFORMER_CURRENT_STATE_transformer FOREIGN KEY (transformer_id) REFERENCES dbo.TRANSFORMER(transformer_id),
     CONSTRAINT FK_TRANSFORMER_CURRENT_STATE_obis        FOREIGN KEY (obis_code)      REFERENCES dbo.OBIS_CODE(obis_code);
 ALTER TABLE dbo.EVENT ADD
+    CONSTRAINT FK_EVENT_event_type  FOREIGN KEY (event_type)     REFERENCES dbo.EVENT_TYPE(event_type),
     CONSTRAINT FK_EVENT_meter       FOREIGN KEY (meter_id)       REFERENCES dbo.METER(meter_id),
     CONSTRAINT FK_EVENT_transformer FOREIGN KEY (transformer_id) REFERENCES dbo.TRANSFORMER(transformer_id),
     CONSTRAINT FK_EVENT_packet      FOREIGN KEY (packet_id)      REFERENCES dbo.TELEMETRY_PACKET(packet_id);
@@ -742,6 +828,8 @@ ALTER TABLE dbo.WORK_ORDER ADD
     CONSTRAINT FK_WORK_ORDER_meter        FOREIGN KEY (meter_id)             REFERENCES dbo.METER(meter_id),
     CONSTRAINT FK_WORK_ORDER_event        FOREIGN KEY (event_id)             REFERENCES dbo.EVENT(event_id),
     CONSTRAINT FK_WORK_ORDER_service_type FOREIGN KEY (service_type_id)      REFERENCES dbo.SERVICE_TYPE(service_type_id);
+ALTER TABLE dbo.WORK_ORDER_NOTIFY ADD
+    CONSTRAINT FK_WORK_ORDER_NOTIFY_work_order FOREIGN KEY (work_order_id) REFERENCES dbo.WORK_ORDER(work_order_id) ON DELETE CASCADE;
 ALTER TABLE dbo.REMOTE_COMMAND ADD
     CONSTRAINT FK_REMOTE_COMMAND_meter        FOREIGN KEY (meter_id)             REFERENCES dbo.METER(meter_id),
     CONSTRAINT FK_REMOTE_COMMAND_requested_by FOREIGN KEY (requested_by_user_id) REFERENCES dbo.USER_ACCOUNT(user_id),
@@ -754,8 +842,10 @@ ALTER TABLE dbo.BILL ADD
 ALTER TABLE dbo.PAYMENT ADD
     CONSTRAINT FK_PAYMENT_user         FOREIGN KEY (user_id)         REFERENCES dbo.USER_ACCOUNT(user_id),
     CONSTRAINT FK_PAYMENT_bill         FOREIGN KEY (bill_id)         REFERENCES dbo.BILL(bill_id),
-    CONSTRAINT FK_PAYMENT_service_type FOREIGN KEY (service_type_id) REFERENCES dbo.SERVICE_TYPE(service_type_id),
-    CONSTRAINT FK_PAYMENT_access_meter FOREIGN KEY (access_meter_id) REFERENCES dbo.METER(meter_id);
+    CONSTRAINT FK_PAYMENT_service_type FOREIGN KEY (service_type_id) REFERENCES dbo.SERVICE_TYPE(service_type_id);
+ALTER TABLE dbo.HISTORICAL_ACCESS ADD
+    CONSTRAINT FK_HISTORICAL_ACCESS_payment FOREIGN KEY (payment_id) REFERENCES dbo.PAYMENT(payment_id),
+    CONSTRAINT FK_HISTORICAL_ACCESS_meter   FOREIGN KEY (meter_id)   REFERENCES dbo.METER(meter_id);
 ALTER TABLE dbo.GDPR_REQUEST ADD
     CONSTRAINT FK_GDPR_REQUEST_user  FOREIGN KEY (user_id)  REFERENCES dbo.USER_ACCOUNT(user_id),
     CONSTRAINT FK_GDPR_REQUEST_meter FOREIGN KEY (meter_id) REFERENCES dbo.METER(meter_id);
@@ -811,11 +901,32 @@ INSERT INTO dbo.OBIS_CODE (obis_code, description, unit, measurement_kind, valid
  ('14.7.0', N'Grid frequency (TSO, transformer level)', 'Hz', 'INSTANTANEOUS', 45, 55);   -- [§II.Δ p.3: 50 Hz nominal]
 GO
 
+-- v7: the 6 districts of Cyprus (PREMISE through POSTAL_AREA / MUNICIPALITY, and TECHNICIAN_AVAILABILITY) [§1.1 p.5; §2.1 p.7]
+INSERT INTO dbo.DISTRICT (district_name) VALUES
+ (N'Λευκωσία'), (N'Λεμεσός'), (N'Λάρνακα'), (N'Πάφος'), (N'Αμμόχωστος'), (N'Κερύνεια');
+
+-- v7: every event type the code raises, with its one severity (event_type -> severity) [§2.4 p.8; §3.1 p.8]
+INSERT INTO dbo.EVENT_TYPE (event_type, severity, description) VALUES
+ ('THRESHOLD_EXCEEDED',  'INFO',     N'Month-to-date consumption above the threshold of the premise [§1.2 p.6]'),
+ ('UNSUPPORTED_OBIS',    'INFO',     N'Packet with an OBIS code the system does not know [§3.1 p.8]'),
+ ('DUPLICATE_READING',   'INFO',     N'Packet for a slot that already has a reading [§3.1 p.8]'),
+ ('COMMAND_FAILED',      'WARNING',  N'Remote command without ACK after the last attempt [§2.4 p.8]'),
+ ('VOLTAGE_SAG',         'WARNING',  N'Voltage below 207 V [§1.2 p.5; §3.1 p.8]'),
+ ('VOLTAGE_SWELL',       'WARNING',  N'Voltage above 253 V [§1.2 p.5; §3.1 p.8]'),
+ ('PHASE_UNBALANCE',     'WARNING',  N'One phase current far from the others [§II.Γ p.3]'),
+ ('TECHNICAL_LOSS_HIGH', 'WARNING',  N'Transformer energy minus metered energy above the limit [§II.Γ p.3]'),
+ ('PACKET_UNMATCHED',    'WARNING',  N'Packet from an unknown network id [§3.1 p.8]'),
+ ('PACKET_COMM_ERROR',   'WARNING',  N'Malformed packet [§3.1 p.8]'),
+ ('PACKET_QUARANTINED',  'WARNING',  N'Packet put aside for checking [§3.1 p.8]'),
+ ('TAMPER_ALERT',        'CRITICAL', N'Tamper alert from a meter; TR20 opens an anti-tamper job [§2.4 p.8]'),
+ ('FREQUENCY_DEVIATION', 'CRITICAL', N'Grid frequency outside 50 Hz +/- 0.2 Hz [§II.Δ p.3]');
+GO
+
 -- services the stored procedures look up by name [Κοινές αρχές p.5; §1.2 p.6; §1.3 p.6]
 INSERT INTO dbo.SERVICE_TYPE (service_name, fee) VALUES
  (N'HISTORICAL_ACCESS', 2.00),     -- fee per month of past data bought
  (N'METER_CHECK',       25.00);    -- consumer-requested technical check
 GO
 
-PRINT 'MDMS-Cy schema v6 (final) created.';
+PRINT 'MDMS-Cy schema v7 (3NF) created: 31 tables.';
 GO

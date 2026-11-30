@@ -133,20 +133,40 @@ BEGIN
                'APPROVED', 'CONSUMER'
         FROM #u AS u;
 
+        /* ---- postal areas (v7, 3NF): one synthetic municipality per district and 50 postal codes per district,
+                in a block of codes the demo data does not use (x900 - x949, x = first digit of the district's
+                real codes), so every code names exactly one parish / municipality / district ------------------ */
+        CREATE TABLE #dd (k INT NOT NULL PRIMARY KEY, district NVARCHAR(30) NOT NULL, lat DECIMAL(9,6) NOT NULL,
+                          lon DECIMAL(9,6) NOT NULL, code_base INT NOT NULL);
+        INSERT INTO #dd (k, district, lat, lon, code_base) VALUES
+            (0, N'Λευκωσία', 35.10, 33.30, 1900), (1, N'Λεμεσός', 34.65, 33.00, 3900), (2, N'Λάρνακα', 34.90, 33.60, 6900),
+            (3, N'Πάφος', 34.75, 32.40, 8900), (4, N'Αμμόχωστος', 35.00, 33.90, 5900), (5, N'Κερύνεια', 35.30, 33.30, 9900);
+
+        INSERT INTO [dbo].[MUNICIPALITY] (municipality_name, district_name)
+        SELECT N'SYN ' + dd.district, dd.district
+        FROM #dd AS dd
+        WHERE NOT EXISTS (SELECT 1 FROM [dbo].[MUNICIPALITY] AS mu
+                          WHERE mu.municipality_name = N'SYN ' + dd.district AND mu.district_name = dd.district);
+
+        INSERT INTO [dbo].[POSTAL_AREA] (postal_code, parish, municipality_id)
+        SELECT CAST(dd.code_base + x.j AS CHAR(4)), N'SYN', mu.municipality_id
+        FROM #dd AS dd
+        JOIN [dbo].[MUNICIPALITY] AS mu ON mu.municipality_name = N'SYN ' + dd.district AND mu.district_name = dd.district
+        CROSS JOIN (SELECT n - 1 AS j FROM #n WHERE n <= 50) AS x
+        WHERE NOT EXISTS (SELECT 1 FROM [dbo].[POSTAL_AREA] AS pa WHERE pa.postal_code = CAST(dd.code_base + x.j AS CHAR(4)));
+
         /* ---- premises (TR07) ------------------------------------------------------------------- */
-        INSERT INTO [dbo].[PREMISE] (address, latitude, longitude, usage_type, district, municipality, parish, postal_code,
+        INSERT INTO [dbo].[PREMISE] (address, latitude, longitude, usage_type, postal_code,
                                      prosumer_scheme, user_id, supplier_org_id, aggregator_org_id)
         SELECT @prefix + N' premise ' + RIGHT('000000' + CAST(u.n AS VARCHAR(10)), 6),
                dd.lat + ((u.n * 37) % 100) * 0.0005, dd.lon + ((u.n * 53) % 100) * 0.0005,
                CASE u.n % 10 WHEN 0 THEN 'COMMERCIAL' WHEN 5 THEN 'INDUSTRIAL' WHEN 7 THEN 'AGRICULTURAL' ELSE 'RESIDENTIAL' END,
-               dd.district, dd.district, N'SYN', RIGHT('0000' + CAST(1000 + u.n % 9000 AS VARCHAR(10)), 4),
+               CAST(dd.code_base + (u.n / 6) % 50 AS CHAR(4)),
                CASE WHEN u.n % 8 = 0 THEN 'NET_BILLING' WHEN u.n % 4 = 0 THEN 'NET_METERING' ELSE 'NONE' END,
                a.user_id, CASE WHEN u.n % 2 = 0 THEN @sup_a ELSE @sup_b END, CASE WHEN u.n % 5 = 0 THEN @agg END
         FROM #u AS u
         JOIN [dbo].[USER_ACCOUNT] AS a ON a.email = u.email
-        JOIN (VALUES (0, N'Λευκωσία', 35.10, 33.30), (1, N'Λεμεσός', 34.65, 33.00), (2, N'Λάρνακα', 34.90, 33.60),
-                     (3, N'Πάφος', 34.75, 32.40), (4, N'Αμμόχωστος', 35.00, 33.90), (5, N'Κερύνεια', 35.30, 33.30)
-             ) AS dd(k, district, lat, lon) ON dd.k = u.n % 6;
+        JOIN #dd AS dd ON dd.k = u.n % 6;
 
         /* ---- meters: PENDING, then 3 approved certificates, then ACTIVE (TR04, TR08) ------------ */
         INSERT INTO [dbo].[METER] (serial_number, network_id, firmware_version, communication_type, latitude, longitude,

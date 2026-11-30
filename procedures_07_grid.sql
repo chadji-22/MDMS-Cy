@@ -397,8 +397,8 @@ BEGIN
         SET @new_id = SCOPE_IDENTITY();
 
         IF @obis_code = '14.7.0' AND ABS(@value - 50) > 0.2
-            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, transformer_id)
-            VALUES (@reading_timestamp, 'FREQUENCY_DEVIATION', 'CRITICAL',
+            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, transformer_id)   -- severity: EVENT_TYPE
+            VALUES (@reading_timestamp, 'FREQUENCY_DEVIATION',
                     N'Frequency ' + CAST(@value AS NVARCHAR(30)) + N' Hz (nominal 50 Hz, allowed +/- 0.2 Hz).', @transformer_id);
         COMMIT TRANSACTION;
         SELECT @new_id AS transformer_reading_id, @slot AS reading_timestamp;
@@ -499,8 +499,8 @@ BEGIN
     BEGIN
         BEGIN TRY
             BEGIN TRANSACTION;
-            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-            SELECT w.reading_timestamp, 'PHASE_UNBALANCE', 'WARNING',
+            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)   -- severity: EVENT_TYPE
+            SELECT w.reading_timestamp, 'PHASE_UNBALANCE',
                    N'Phase unbalance ' + CAST(w.unbalance_pct AS NVARCHAR(20)) + N' % (threshold '
                    + CAST(@threshold_pct AS NVARCHAR(20)) + N' %).', w.meter_id
             FROM (SELECT u.*, ROW_NUMBER() OVER (PARTITION BY u.meter_id ORDER BY u.unbalance_pct DESC, u.reading_timestamp) AS rn
@@ -574,8 +574,8 @@ BEGIN
     BEGIN
         BEGIN TRY
             BEGIN TRANSACTION;
-            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, transformer_id)
-            VALUES (SYSUTCDATETIME(), 'TECHNICAL_LOSS_HIGH', 'WARNING',
+            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, transformer_id)   -- severity: EVENT_TYPE
+            VALUES (SYSUTCDATETIME(), 'TECHNICAL_LOSS_HIGH',
                     N'Loss ' + CAST(@loss_pct AS NVARCHAR(20)) + N' % between ' + CONVERT(NVARCHAR(19), @from, 120)
                     + N' and ' + CONVERT(NVARCHAR(19), @to, 120) + N' (possible non-technical loss).', @transformer_id);
             COMMIT TRANSACTION;
@@ -617,7 +617,8 @@ BEGIN
            CAST(CASE WHEN imp.sum_value * 4 > t.capacity_kva THEN 1 ELSE 0 END AS BIT) AS overloaded,
            f.[value] AS frequency_hz,
            (SELECT COUNT(*) FROM [dbo].[EVENT] AS e
-            WHERE e.severity = 'CRITICAL' AND e.event_timestamp >= @since
+            WHERE e.event_timestamp >= @since
+              AND e.event_type IN (SELECT et.event_type FROM [dbo].[EVENT_TYPE] AS et WHERE et.severity = 'CRITICAL')   -- v7
               AND (e.transformer_id = t.transformer_id
                    OR e.meter_id IN (SELECT m.meter_id FROM [dbo].[METER] AS m WHERE m.transformer_id = t.transformer_id))) AS critical_events_24h
     FROM [dbo].[TRANSFORMER] AS t

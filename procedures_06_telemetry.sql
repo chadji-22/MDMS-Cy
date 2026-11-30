@@ -83,8 +83,8 @@ BEGIN
             WHERE NOT EXISTS (SELECT 1 FROM [dbo].[OBIS_CODE] AS o WHERE o.obis_code = p.obis);
             IF @list IS NOT NULL
             BEGIN
-                INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id, packet_id)
-                VALUES (@ts, 'UNSUPPORTED_OBIS', 'INFO', N'Unsupported OBIS codes: ' + @list, @meter_id, @packet_id);
+                INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id, packet_id)   -- severity: EVENT_TYPE
+                VALUES (@ts, 'UNSUPPORTED_OBIS', N'Unsupported OBIS codes: ' + @list, @meter_id, @packet_id);
                 DELETE p FROM @pairs AS p
                 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[OBIS_CODE] AS o WHERE o.obis_code = p.obis);
             END
@@ -97,8 +97,8 @@ BEGIN
                           WHERE r.meter_id = @meter_id AND r.obis_code = p.obis AND r.reading_timestamp = @slot);
             IF @list IS NOT NULL
             BEGIN
-                INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id, packet_id)
-                VALUES (@ts, 'DUPLICATE_READING', 'INFO',
+                INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id, packet_id)   -- severity: EVENT_TYPE
+                VALUES (@ts, 'DUPLICATE_READING',
                         N'Slot ' + CONVERT(NVARCHAR(19), @slot, 120) + N' already has: ' + @list, @meter_id, @packet_id);
                 DELETE p FROM @pairs AS p
                 WHERE EXISTS (SELECT 1 FROM [dbo].[METER_READING] AS r
@@ -131,8 +131,8 @@ BEGIN
               AND nxt.is_final = 0;
 
             -- voltage quality: 230 V +/- 10 %  [§1.2 p.5; §II.Γ p.3]
-            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id, packet_id)
-            SELECT @ts, CASE WHEN p.val < 207 THEN 'VOLTAGE_SAG' ELSE 'VOLTAGE_SWELL' END, 'WARNING',
+            INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id, packet_id)   -- severity: EVENT_TYPE
+            SELECT @ts, CASE WHEN p.val < 207 THEN 'VOLTAGE_SAG' ELSE 'VOLTAGE_SWELL' END,
                    N'Voltage ' + CAST(p.val AS NVARCHAR(30)) + N' V on ' + p.obis + N' (allowed 207 - 253 V).',
                    @meter_id, @packet_id
             FROM @pairs AS p
@@ -231,8 +231,8 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
-        INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, severity, description, meter_id)
-        VALUES (SYSUTCDATETIME(), 'TAMPER_ALERT', 'CRITICAL', ISNULL(@description, N'Tamper alert from the meter'), @meter_id);
+        INSERT INTO [dbo].[EVENT] (event_timestamp, event_type, description, meter_id)   -- severity: EVENT_TYPE (CRITICAL)
+        VALUES (SYSUTCDATETIME(), 'TAMPER_ALERT', ISNULL(@description, N'Tamper alert from the meter'), @meter_id);
         SET @event_id = SCOPE_IDENTITY();
         COMMIT TRANSACTION;
         SELECT @event_id AS event_id,

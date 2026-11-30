@@ -33,14 +33,18 @@ BEGIN
     DECLARE @new_id INT;
     BEGIN TRY
         BEGIN TRANSACTION;
+        -- v7 (3NF): a retention request names the meter only; its owner is found through METER -> PREMISE
         IF EXISTS (SELECT 1 FROM [dbo].[GDPR_REQUEST] WITH (UPDLOCK, HOLDLOCK)
-                   WHERE user_id = @actor_user_id AND request_type = @request_type
+                   WHERE request_type = @request_type
                      AND status NOT IN ('REJECTED', 'EXECUTED')
-                     AND (@meter_id IS NULL OR meter_id = @meter_id))
+                     AND (   (@request_type = 'RIGHT_TO_BE_FORGOTTEN' AND user_id = @actor_user_id)
+                          OR (@request_type = 'RETENTION_REDUCTION'   AND meter_id = @meter_id)))
             THROW 50005, 'Duplicate: you already have an open request of this type.', 1;
 
         INSERT INTO [dbo].[GDPR_REQUEST] (request_type, status, user_id, meter_id)
-        VALUES (@request_type, 'SUBMITTED', @actor_user_id, @meter_id);
+        VALUES (@request_type, 'SUBMITTED',
+                CASE WHEN @request_type = 'RIGHT_TO_BE_FORGOTTEN' THEN @actor_user_id END,
+                CASE WHEN @request_type = 'RETENTION_REDUCTION'   THEN @meter_id END);
         SET @new_id = SCOPE_IDENTITY();
         COMMIT TRANSACTION;
         SELECT @new_id AS gdpr_request_id, 'SUBMITTED' AS status;
@@ -126,8 +130,12 @@ BEGIN
     EXEC [dbo].[sp__SetActor] @actor_user_id, 'sp_ExecuteGdprRequest';
 
     DECLARE @type VARCHAR(30), @user_id INT, @meter_id INT, @m INT, @n INT, @deleted INT = 0;
-    SELECT @type = request_type, @user_id = user_id, @meter_id = meter_id
-    FROM [dbo].[GDPR_REQUEST] WHERE gdpr_request_id = @gdpr_request_id;
+    -- v7: the consumer of a retention request comes from its meter (meter_id -> premise_id -> user_id)
+    SELECT @type = g.request_type, @user_id = COALESCE(g.user_id, p.user_id), @meter_id = g.meter_id
+    FROM [dbo].[GDPR_REQUEST] AS g
+    LEFT JOIN [dbo].[METER] AS m ON m.meter_id = g.meter_id
+    LEFT JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
+    WHERE g.gdpr_request_id = @gdpr_request_id;
     IF @type IS NULL
         THROW 50001, 'GDPR request not found.', 1;
 
@@ -221,7 +229,9 @@ BEGIN
     DECLARE @role VARCHAR(20);
     SELECT @role = role_code FROM [dbo].[USER_ACCOUNT] WHERE user_id = @actor_user_id;
 
-    SELECT g.gdpr_request_id, g.request_type, g.status, g.submitted_at, g.decided_at, g.user_id, g.meter_id,
+    -- v7: user_id of a retention request = owner of its meter (same column as before)
+    SELECT g.gdpr_request_id, g.request_type, g.status, g.submitted_at, g.decided_at,
+           COALESCE(g.user_id, p.user_id) AS user_id, g.meter_id,
            (SELECT STRING_AGG(CAST(CONVERT(NVARCHAR(19), l.logged_at, 120) + N' ' + l.action
                                    + ISNULL(N' ' + l.old_state, N'') + ISNULL(N' -> ' + l.new_state, N'')
                                    + ISNULL(N' by user ' + CAST(l.user_id AS NVARCHAR(12)), N'') AS NVARCHAR(MAX)), N'; ')
@@ -229,7 +239,9 @@ BEGIN
             FROM [dbo].[AUDIT_LOG] AS l
             WHERE l.object_type = 'GDPR_REQUEST' AND l.object_id = CAST(g.gdpr_request_id AS VARCHAR(30))) AS history
     FROM [dbo].[GDPR_REQUEST] AS g
-    WHERE (@role = 'SYSTEM_OFFICER' OR g.user_id = @actor_user_id)
+    LEFT JOIN [dbo].[METER] AS m ON m.meter_id = g.meter_id
+    LEFT JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
+    WHERE (@role = 'SYSTEM_OFFICER' OR COALESCE(g.user_id, p.user_id) = @actor_user_id)
       AND (@status IS NULL OR g.status = @status)
       AND (@gdpr_request_id IS NULL OR g.gdpr_request_id = @gdpr_request_id)
     ORDER BY g.submitted_at DESC, g.gdpr_request_id DESC
