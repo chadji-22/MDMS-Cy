@@ -1,0 +1,66 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d mdms_3nf -C -I -b -W -i sql/seed_telemetry_demo.sql   (2026-11-30 15:54:30)
+user_id avail_date start_time
+------- ---------- ----------
+9 2026-12-02 08:00:00
+
+premise_id
+----------
+13
+
+work_order_id status
+------------- ------
+16 SUBMITTED
+
+work_order_id status
+------------- ------
+16 ASSIGNED
+
+work_order_id status
+------------- ------
+16 ACCEPTED
+
+work_order_id status
+------------- ------
+16 IN_PROGRESS
+
+meter_id status transformer_id
+-------- ------ --------------
+14 PENDING 17
+
+document_id
+-----------
+50
+
+document_id
+-----------
+51
+
+document_id
+-----------
+52
+
+document_id approval_status
+----------- ---------------
+50 APPROVED
+
+document_id approval_status
+----------- ---------------
+51 APPROVED
+
+document_id approval_status
+----------- ---------------
+52 APPROVED
+
+meter_id status
+-------- ------
+14 ACTIVE
+
+work_order_id status
+------------- ------
+16 COMPLETED
+
+meter_id serial_number network_id status activated_at transformer_id premise_id retention_months
+-------- ------------- ---------- ------ ------------ -------------- ---------- ----------------
+14 DEMO-SERIAL-001 DEMO-NET-001 ACTIVE 2026-11-30 13:54:31 17 13 36
+
+# exit=0

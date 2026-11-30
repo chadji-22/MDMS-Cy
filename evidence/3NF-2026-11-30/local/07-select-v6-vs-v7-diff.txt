@@ -1,0 +1,40 @@
+300,309c300,309
+< work_order_id work_type origin current_status description findings scheduled_start scheduled_end completed_at logged_at action old_state new_state comment actor_type mechanism actor_user_id actor_name
+< ------------- --------- ------ -------------- ----------- -------- --------------- ------------- ------------ --------- ------ --------- --------- ------- ---------- --------- ------------- ----------
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> CREATE NULL SUBMITTED FAULT_REPAIR / CONSUMER_REQUEST USER sp_SubmitServiceRequest 14 Δημήτρης Μιχαήλ
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> STATUS_CHANGE SUBMITTED ASSIGNED NULL USER sp_AssignWorkOrder 2 Ελένη Γεωργίου
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> ASSIGN NULL 9 technician_user_id USER sp_AssignWorkOrder 2 Ελένη Γεωργίου
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> STATUS_CHANGE ASSIGNED SUBMITTED NULL USER sp_DeclineWorkOrder 9 Ανδρέας Κυριάκου
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> UNASSIGN 9 NULL technician_user_id USER sp_DeclineWorkOrder 9 Ανδρέας Κυριάκου
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> DECLINE ASSIGNED SUBMITTED Άλλη επείγουσα εργασία την ίδια ώρα USER sp_DeclineWorkOrder 9 Ανδρέας Κυριάκου
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> STATUS_CHANGE SUBMITTED CANCELLED NULL USER sp_CancelWorkOrder 14 Δημήτρης Μιχαήλ
+< 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> CANCEL_REASON SUBMITTED CANCELLED Το πρόβλημα λύθηκε USER sp_CancelWorkOrder 14 Δημήτρης Μιχαήλ
+---
+> work_order_id work_type origin current_status description findings scheduled_start scheduled_end completed_at logged_at action old_state new_state comment actor_type mechanism actor_user_id actor_name persons_to_notify
+> ------------- --------- ------ -------------- ----------- -------- --------------- ------------- ------------ --------- ------ --------- --------- ------- ---------- --------- ------------- ---------- -----------------
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> CREATE NULL SUBMITTED FAULT_REPAIR / CONSUMER_REQUEST USER sp_SubmitServiceRequest 14 Δημήτρης Μιχαήλ NULL
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> STATUS_CHANGE SUBMITTED ASSIGNED NULL USER sp_AssignWorkOrder 2 Ελένη Γεωργίου NULL
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> ASSIGN NULL 9 technician_user_id USER sp_AssignWorkOrder 2 Ελένη Γεωργίου NULL
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> STATUS_CHANGE ASSIGNED SUBMITTED NULL USER sp_DeclineWorkOrder 9 Ανδρέας Κυριάκου NULL
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> UNASSIGN 9 NULL technician_user_id USER sp_DeclineWorkOrder 9 Ανδρέας Κυριάκου NULL
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> DECLINE ASSIGNED SUBMITTED Άλλη επείγουσα εργασία την ίδια ώρα USER sp_DeclineWorkOrder 9 Ανδρέας Κυριάκου NULL
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> STATUS_CHANGE SUBMITTED CANCELLED NULL USER sp_CancelWorkOrder 14 Δημήτρης Μιχαήλ NULL
+> 13 FAULT_REPAIR CONSUMER_REQUEST CANCELLED Ο μετρητής δεν δείχνει ενδείξεις στην οθόνη NULL NULL NULL NULL <TS> CANCEL_REASON SUBMITTED CANCELLED Το πρόβλημα λύθηκε USER sp_CancelWorkOrder 14 Δημήτρης Μιχαήλ NULL
+593,600c593,600
+< work_order_id work_type origin current_status description findings scheduled_start scheduled_end completed_at logged_at action old_state new_state comment actor_type mechanism actor_user_id actor_name
+< ------------- --------- ------ -------------- ----------- -------- --------------- ------------- ------------ --------- ------ --------- --------- ------- ---------- --------- ------------- ----------
+< 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> CREATE NULL SUBMITTED ANTI_TAMPER / EVENT USER sp_RaiseTamperEvent 4 Άννα Παπαδοπούλου
+< 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE SUBMITTED ASSIGNED NULL USER sp_AssignWorkOrder 2 Ελένη Γεωργίου
+< 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> ASSIGN NULL 9 technician_user_id USER sp_AssignWorkOrder 2 Ελένη Γεωργίου
+< 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE ASSIGNED ACCEPTED NULL USER sp_AcceptWorkOrder 9 Ανδρέας Κυριάκου
+< 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE ACCEPTED IN_PROGRESS NULL USER sp_StartWorkOrder 9 Ανδρέας Κυριάκου
+< 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE IN_PROGRESS COMPLETED NULL USER sp_CompleteWorkOrder 9 Ανδρέας Κυριάκου
+---
+> work_order_id work_type origin current_status description findings scheduled_start scheduled_end completed_at logged_at action old_state new_state comment actor_type mechanism actor_user_id actor_name persons_to_notify
+> ------------- --------- ------ -------------- ----------- -------- --------------- ------------- ------------ --------- ------ --------- --------- ------- ---------- --------- ------------- ---------- -----------------
+> 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> CREATE NULL SUBMITTED ANTI_TAMPER / EVENT USER sp_RaiseTamperEvent 4 Άννα Παπαδοπούλου Αστυνομία, Τμήμα Απωλειών ΔΣΔ
+> 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE SUBMITTED ASSIGNED NULL USER sp_AssignWorkOrder 2 Ελένη Γεωργίου Αστυνομία, Τμήμα Απωλειών ΔΣΔ
+> 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> ASSIGN NULL 9 technician_user_id USER sp_AssignWorkOrder 2 Ελένη Γεωργίου Αστυνομία, Τμήμα Απωλειών ΔΣΔ
+> 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE ASSIGNED ACCEPTED NULL USER sp_AcceptWorkOrder 9 Ανδρέας Κυριάκου Αστυνομία, Τμήμα Απωλειών ΔΣΔ
+> 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE ACCEPTED IN_PROGRESS NULL USER sp_StartWorkOrder 9 Ανδρέας Κυριάκου Αστυνομία, Τμήμα Απωλειών ΔΣΔ
+> 15 ANTI_TAMPER EVENT COMPLETED Anti-tamper check: Άνοιγμα καλύμματος ακροδεκτών Σπασμένη σφραγίδα· δεν βρέθηκε παράκαμψη. <TS> <TS> <TS> <TS> STATUS_CHANGE IN_PROGRESS COMPLETED NULL USER sp_CompleteWorkOrder 9 Ανδρέας Κυριάκου Αστυνομία, Τμήμα Απωλειών ΔΣΔ
