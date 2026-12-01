@@ -1,4 +1,14 @@
-#map { height: 34rem; max-height: 75vh; border: 1px solid var(--line); border-radius: 8px; }
-#map .leaflet-popup-content table { width: auto; }
-#map .leaflet-popup-content th, #map .leaflet-popup-content td { padding: .15rem .5rem .15rem 0; border: 0; background: none; }
+#map { height: 34rem; max-height: 75vh; border: 1px solid var(--line); border-radius: 12px; background: #0f1620; }
+/* dark map: only the tile images are filtered; rectangles, points and popups keep their own colours */
+#map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55); }
+/* Leaflet draws popups and controls on white: keep their text dark even though the page theme is dark */
+#map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: #fff; color: #1b1f24; }
+#map .leaflet-popup-content, #map .leaflet-popup-content h3, #map .leaflet-popup-content strong,
+#map .leaflet-popup-content th, #map .leaflet-popup-content td, #map .leaflet-control-layers { color: #1b1f24; }
+#map .leaflet-popup-content table { width: auto; background: none; }
+#map .leaflet-popup-content th, #map .leaflet-popup-content td { padding: .15rem .5rem .15rem 0; border: 0; background: none;
+  text-transform: none; letter-spacing: 0; font-size: .85rem; }
+#map .leaflet-popup-content tbody tr:hover td { background: none; }
 #map .leaflet-popup-content h3 { margin: 0 0 .3rem; font-size: 1rem; }
+#map .leaflet-popup-content a { color: #0b5cad; }
+@media print { #map .leaflet-tile-pane { filter: none; } }
