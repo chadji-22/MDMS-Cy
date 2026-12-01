@@ -1,0 +1,191 @@
+request,title,status,n,min_s,median_s,max_s
+officer1@mdms.cy GET /dso/,Telemetry and VEE,200,3,0.317,0.413,0.629
+officer1@mdms.cy GET /staff/work-order.php?id=11,Work order #11,200,3,0.323,0.339,0.581
+officer1@mdms.cy GET /staff/gdpr.php?id=1,GDPR request #1,200,3,0.328,0.356,0.577
+billing@eacsupply.cy GET /market/day-ahead.php?level=1,Day-Ahead data,200,3,0.364,0.388,0.544
+officer1@mdms.cy GET /staff/accounts.php,Accounts and organizations,200,3,0.342,0.384,0.538
+officer1@mdms.cy GET /tso/tree.php,Transformer tree,200,3,0.418,0.424,0.538
+dso@mdms.cy GET /dso/reports.php?report=voltage&transformer=1,Network reports,200,3,0.470,0.483,0.506
+dso@mdms.cy GET /dso/reports.php?report=unbalance&transformer=1,Network reports,200,3,0.475,0.485,0.505
+dso@mdms.cy GET /dso/reports.php?report=unbalance&transformer=2,Network reports,200,3,0.459,0.485,0.501
+billing@eacsupply.cy GET /market/intraday.php?level=3,Intraday data,200,3,0.368,0.444,0.484
+tso@mdms.cy GET /tso/shedding.php,Remote shedding,200,3,0.403,0.404,0.477
+dso@mdms.cy GET /tso/frequency.php,Grid frequency,200,3,0.410,0.428,0.475
+tso@mdms.cy GET /tso/map-data.php,application/json; charset=UTF-8,200,3,0.406,0.461,0.467
+dso@mdms.cy GET /dso/reports.php?report=voltage&transformer=2,Network reports,200,3,0.432,0.448,0.453
+dso@mdms.cy POST /login.php,log in (sp_Login),303,1,0.450,0.450,0.450
+dso@mdms.cy GET /tso/tree.php?root=1,Transformer tree,200,3,0.403,0.410,0.447
+tso@mdms.cy GET /tso/frequency.php,Grid frequency,200,3,0.390,0.406,0.447
+tso@mdms.cy GET /tso/state.php?root=1&level=3,Current state,200,3,0.408,0.444,0.444
+dso@mdms.cy GET /dso/reports.php?report=losses&transformer=2,Network reports,404,3,0.403,0.422,0.441
+dso@mdms.cy GET /tso/tree.php,Transformer tree,200,3,0.390,0.429,0.437
+billing@eacsupply.cy GET /market/api/day-ahead.php?from=2026-10-01&to=2026-12-01&level=2,application/json; charset=UTF-8,200,3,0.369,0.389,0.431
+tso@mdms.cy GET /tso/transformer.php?id=2,Change transformer 2,200,3,0.389,0.401,0.430
+tso@mdms.cy GET /tso/tree.php,Transformer tree,200,3,0.395,0.411,0.424
+billing@eacsupply.cy GET /market/day-ahead.php?level=2,Day-Ahead data,200,3,0.372,0.398,0.423
+tso@mdms.cy GET /tso/transformer.php,Add a transformer,200,3,0.376,0.398,0.422
+desk@flexpool.cy GET /market/api/day-ahead.php?from=2026-10-01&to=2026-12-01&level=1,application/json; charset=UTF-8,200,3,0.373,0.385,0.421
+admin@mdms.cy GET /tso/tree.php,Transformer tree,200,3,0.371,0.375,0.418
+billing@eacsupply.cy GET /market/api/day-ahead.php?level=3,application/json; charset=UTF-8,200,3,0.367,0.370,0.417
+dso@mdms.cy GET /tso/state.php,Current state,200,3,0.409,0.410,0.416
+tso@mdms.cy GET /tso/transformer.php?id=1,Change transformer 1,200,3,0.397,0.413,0.416
+dso@mdms.cy GET /tso/tree.php?root=2,Transformer tree,200,3,0.380,0.391,0.412
+tso@mdms.cy GET /tso/tree.php?root=1,Transformer tree,200,3,0.381,0.392,0.412
+billing@eacsupply.cy GET /market/day-ahead.php?level=3,Day-Ahead data,200,3,0.370,0.396,0.412
+tso@mdms.cy GET /tso/transformer.php?id=6,Change transformer 6,200,3,0.367,0.400,0.411
+admin@mdms.cy GET /tso/tree.php?root=1,Transformer tree,200,3,0.394,0.402,0.410
+billing@eacsupply.cy GET /market/day-ahead.php,Day-Ahead data,200,3,0.364,0.387,0.410
+desk@flexpool.cy GET /market/api/day-ahead.php,application/json; charset=UTF-8,200,3,0.359,0.374,0.410
+consumer2@example.cy GET /consumer/readings.php?premise_id=3&from=2026-10-01&to=2026-10-31,15-minute readings,200,3,0.381,0.397,0.406
+tso@mdms.cy GET /tso/state.php,Current state,200,3,0.397,0.402,0.406
+dso@mdms.cy GET /dso/reports.php?report=losses&transformer=1,Network reports,404,3,0.394,0.396,0.405
+desk@flexpool.cy GET /market/intraday.php,Intraday data,200,3,0.382,0.383,0.405
+billing@eacsupply.cy GET /market/api/intraday.php?level=3,application/json; charset=UTF-8,200,3,0.363,0.377,0.403
+tech1@mdms.cy GET /technician/,My Jobs,200,3,0.334,0.362,0.401
+billing@eacsupply.cy GET /market/api/intraday.php?from=2026-11-30+12%3A30%3A00&to=2026-12-01+12%3A30%3A00&level=3,application/json; charset=UTF-8,200,3,0.368,0.371,0.401
+officer1@mdms.cy GET /tso/tree.php?root=6,Transformer tree,200,3,0.342,0.388,0.400
+officer1@mdms.cy GET /staff/technicians.php,Technician approvals,200,3,0.334,0.341,0.398
+officer1@mdms.cy GET /tso/tree.php?root=2,Transformer tree,200,3,0.351,0.371,0.397
+desk@flexpool.cy GET /market/api/intraday.php,application/json; charset=UTF-8,200,3,0.346,0.374,0.397
+officer1@mdms.cy GET /staff/statistics.php,System statistics,200,3,0.365,0.379,0.394
+officer1@mdms.cy GET /tso/tree.php?root=1,Transformer tree,200,3,0.379,0.379,0.394
+billing@eacsupply.cy GET /market/intraday.php,Intraday data,200,3,0.372,0.380,0.394
+consumer2@example.cy GET /consumer/history.php,Access to past data,200,3,0.336,0.355,0.393
+consumer2@example.cy GET /consumer/readings.php?premise_id=3&from=2026-10-30&to=2026-10-31,15-minute readings,200,3,0.363,0.379,0.392
+desk@flexpool.cy GET /market/api/day-ahead.php?from=2026-10-01&to=2026-12-01&level=3,application/json; charset=UTF-8,200,3,0.370,0.378,0.392
+billing@eacsupply.cy GET /market/api/day-ahead.php?from=2026-10-01&to=2026-12-01&level=1,application/json; charset=UTF-8,200,3,0.379,0.381,0.391
+consumer1@example.cy GET /consumer/history.php?premise_id=1&from=2026-10&to=2026-10,Access to past data,200,3,0.336,0.364,0.390
+tso@mdms.cy GET /tso/map-data.php?lat=35.1856&lon=33.3823,application/json; charset=UTF-8,200,3,0.328,0.353,0.390
+desk@flexpool.cy GET /market/day-ahead.php?level=3,Day-Ahead data,200,3,0.379,0.384,0.390
+desk@flexpool.cy GET /market/day-ahead.php,Day-Ahead data,200,3,0.378,0.383,0.390
+admin@mdms.cy GET /staff/work-order.php?id=9,Work order #9,200,3,0.335,0.358,0.389
+consumer2@example.cy GET /consumer/history.php?premise_id=4&from=2026-10&to=2026-10,Access to past data,200,3,0.360,0.360,0.387
+officer1@mdms.cy GET /staff/audit.php?page=2,Audit log,200,3,0.354,0.357,0.387
+admin@mdms.cy POST /login.php,log in (sp_Login),303,1,0.387,0.387,0.387
+consumer1@example.cy GET /consumer/readings.php?premise_id=1,15-minute readings,200,3,0.327,0.364,0.386
+consumer2@example.cy GET /consumer/readings.php,15-minute readings,200,3,0.329,0.335,0.385
+admin@mdms.cy GET /tso/tree.php?root=6,Transformer tree,200,3,0.337,0.350,0.385
+tso@mdms.cy GET /tso/tree.php?root=2,Transformer tree,200,3,0.365,0.369,0.385
+desk@flexpool.cy GET /market/api/intraday.php?from=2026-11-30+12%3A30%3A00&to=2026-12-01+12%3A30%3A00&level=1,application/json; charset=UTF-8,200,3,0.358,0.360,0.385
+officer1@mdms.cy GET /staff/remote-commands.php,Remote commands,200,3,0.334,0.355,0.384
+desk@flexpool.cy POST /login.php,log in (sp_Login),303,1,0.383,0.383,0.383
+consumer1@example.cy GET /consumer/aggregates.php?premise_id=1&period=DAY&from=2026-10-01&to=2026-10-31,"Totals by day, month and year",200,3,0.353,0.368,0.382
+dso@mdms.cy GET /dso/events.php?from=2026-10-01&to=2026-12-01,Events,200,3,0.316,0.353,0.382
+consumer2@example.cy GET /consumer/aggregates.php,"Totals by day, month and year",200,3,0.355,0.368,0.381
+consumer2@example.cy GET /consumer/events.php,Events and alerts,200,3,0.348,0.352,0.381
+billing@eacsupply.cy GET /market/api/intraday.php,application/json; charset=UTF-8,200,3,0.363,0.368,0.381
+admin@mdms.cy GET /tso/tree.php?root=2,Transformer tree,200,3,0.358,0.378,0.380
+consumer2@example.cy GET /consumer/events.php?premise_id=3,Events and alerts,200,3,0.338,0.364,0.379
+billing@eacsupply.cy GET /market/api/portfolio.php,application/json; charset=UTF-8,200,3,0.326,0.372,0.378
+billing@eacsupply.cy GET /market/api/day-ahead.php?from=2026-10-01&to=2026-12-01&level=3,application/json; charset=UTF-8,200,3,0.346,0.376,0.378
+billing@eacsupply.cy GET /market/api/intraday.php?from=2026-11-30+12%3A30%3A00&to=2026-12-01+12%3A30%3A00&level=1,application/json; charset=UTF-8,200,3,0.346,0.364,0.378
+officer1@mdms.cy POST /login.php,log in (sp_Login),303,1,0.377,0.377,0.377
+officer1@mdms.cy GET /staff/work-orders.php,Work orders,200,3,0.315,0.376,0.377
+consumer1@example.cy GET /consumer/requests.php,Check and fault requests,200,3,0.330,0.340,0.375
+consumer2@example.cy GET /consumer/requests.php,Check and fault requests,200,3,0.323,0.347,0.375
+officer1@mdms.cy GET /staff/work-order.php?id=12,Work order #12,200,3,0.307,0.348,0.375
+consumer1@example.cy GET /consumer/history.php,Access to past data,200,3,0.336,0.361,0.373
+dso@mdms.cy GET /tso/tree.php?root=6,Transformer tree,200,3,0.346,0.357,0.373
+consumer1@example.cy GET /consumer/,My premises,200,3,0.332,0.357,0.371
+admin@mdms.cy GET /staff/work-orders.php,Work orders,200,3,0.310,0.337,0.370
+billing@eacsupply.cy GET /market/bills.php,Customer bills,200,3,0.334,0.342,0.370
+tso@mdms.cy GET /tso/,Grid overview,200,3,0.327,0.341,0.369
+consumer2@example.cy GET /consumer/aggregates.php?premise_id=3&period=DAY&from=2026-10-01&to=2026-10-31,"Totals by day, month and year",200,3,0.336,0.347,0.367
+tech1@mdms.cy GET /technician/availability.php,Availability,200,3,0.356,0.366,0.367
+consumer2@example.cy GET /consumer/bills.php,Bills and payments,200,3,0.333,0.345,0.366
+consumer2@example.cy GET /consumer/gdpr.php,Privacy (GDPR),200,3,0.314,0.344,0.366
+consumer2@example.cy GET /consumer/events.php?premise_id=4,Events and alerts,200,3,0.333,0.349,0.366
+(connect) POST /connect.php,-,303,9,0.304,0.328,0.365
+consumer1@example.cy GET /consumer/aggregates.php?premise_id=2,"Totals by day, month and year",200,3,0.326,0.359,0.365
+dso@mdms.cy GET /account/profile.php,My profile,200,3,0.337,0.351,0.365
+desk@flexpool.cy GET /account/profile.php,My profile,200,3,0.335,0.336,0.365
+consumer2@example.cy GET /consumer/aggregates.php?premise_id=3&period=MONTH&from=2026-10-01&to=2026-10-31,"Totals by day, month and year",200,3,0.349,0.359,0.364
+dso@mdms.cy GET /dso/events.php,Events,200,3,0.311,0.349,0.364
+consumer1@example.cy GET /consumer/readings.php?premise_id=1&from=2026-10-30&to=2026-10-31,15-minute readings,200,3,0.330,0.336,0.363
+tech1@mdms.cy GET /account/documents.php,My documents,200,3,0.336,0.355,0.363
+consumer1@example.cy GET /consumer/bills.php,Bills and payments,200,3,0.337,0.350,0.362
+officer1@mdms.cy GET /staff/work-order.php?id=9,Work order #9,200,3,0.326,0.329,0.362
+consumer1@example.cy POST /login.php,log in (sp_Login),303,1,0.361,0.361,0.361
+consumer1@example.cy GET /consumer/events.php?premise_id=1,Events and alerts,200,3,0.346,0.354,0.361
+consumer1@example.cy GET /consumer/events.php,Events and alerts,200,3,0.335,0.352,0.361
+consumer2@example.cy POST /login.php,log in (sp_Login),303,1,0.361,0.361,0.361
+tech1@mdms.cy POST /login.php,log in (sp_Login),303,1,0.361,0.361,0.361
+officer1@mdms.cy GET /staff/audit.php,Audit log,200,3,0.307,0.321,0.361
+admin@mdms.cy GET /staff/work-order.php?id=10,Work order #10,200,3,0.335,0.358,0.361
+consumer1@example.cy GET /consumer/events.php?premise_id=2,Events and alerts,200,3,0.335,0.352,0.360
+consumer2@example.cy GET /consumer/aggregates.php?premise_id=3,"Totals by day, month and year",200,3,0.337,0.342,0.360
+admin@mdms.cy GET /staff/audit.php,Audit log,200,3,0.327,0.345,0.360
+admin@mdms.cy GET /staff/work-order.php?id=12,Work order #12,200,3,0.345,0.358,0.360
+tso@mdms.cy GET /account/profile.php,My profile,200,3,0.312,0.342,0.360
+consumer1@example.cy GET /consumer/history.php?premise_id=1,Access to past data,200,3,0.332,0.336,0.359
+consumer2@example.cy GET /consumer/,My premises,200,3,0.331,0.351,0.359
+officer1@mdms.cy GET /dso/events.php,Events,200,3,0.315,0.336,0.359
+officer1@mdms.cy GET /staff/catalogs.php?catalog=obis,OBIS codes,200,3,0.328,0.341,0.359
+consumer1@example.cy GET /consumer/readings.php?premise_id=2,15-minute readings,200,3,0.325,0.346,0.356
+officer1@mdms.cy GET /account/profile.php,My profile,200,3,0.334,0.341,0.356
+officer1@mdms.cy GET /dso/suspects.php,Suspect readings,200,3,0.348,0.353,0.356
+dso@mdms.cy GET /dso/suspects.php,Suspect readings,200,3,0.325,0.333,0.356
+consumer2@example.cy GET /consumer/readings.php?premise_id=3,15-minute readings,200,3,0.334,0.345,0.355
+billing@eacsupply.cy GET /account/profile.php,My profile,200,3,0.322,0.323,0.355
+desk@flexpool.cy GET /market/,Portfolio,200,3,0.332,0.347,0.355
+tech1@mdms.cy GET /account/photo.php,Photo unavailable,404,3,0.321,0.330,0.354
+tso@mdms.cy GET /tso/tree.php?root=6,Transformer tree,200,3,0.331,0.353,0.354
+officer1@mdms.cy GET /staff/meters.php,Meter approvals,200,3,0.336,0.337,0.353
+admin@mdms.cy GET /staff/accounts.php,Accounts and organizations,200,3,0.318,0.332,0.352
+consumer1@example.cy GET /consumer/aggregates.php?premise_id=1,"Totals by day, month and year",200,3,0.316,0.341,0.351
+tech1@mdms.cy GET /account/profile.php,My profile,200,3,0.323,0.324,0.351
+consumer1@example.cy GET /consumer/readings.php,15-minute readings,200,3,0.320,0.323,0.350
+tso@mdms.cy POST /login.php,log in (sp_Login),303,1,0.350,0.350,0.350
+consumer1@example.cy GET /account/profile.php,My profile,200,3,0.303,0.314,0.349
+consumer1@example.cy GET /consumer/aggregates.php,"Totals by day, month and year",200,3,0.320,0.329,0.349
+consumer1@example.cy GET /consumer/history.php?premise_id=2,Access to past data,200,3,0.311,0.340,0.349
+admin@mdms.cy GET /staff/work-order.php?id=11,Work order #11,200,3,0.327,0.335,0.349
+billing@eacsupply.cy GET /market/,Portfolio,200,3,0.328,0.346,0.349
+officer1@mdms.cy GET /staff/catalogs.php,Meter types,200,3,0.331,0.336,0.348
+officer1@mdms.cy GET /staff/catalogs.php?catalog=meter-types,Meter types,200,3,0.314,0.341,0.348
+tso@mdms.cy GET /dso/events.php,Events,200,3,0.316,0.325,0.348
+billing@eacsupply.cy POST /login.php,log in (sp_Login),303,1,0.348,0.348,0.348
+admin@mdms.cy GET /staff/statistics.php,System statistics,200,3,0.332,0.344,0.346
+dso@mdms.cy GET /dso/,Telemetry and VEE,200,3,0.337,0.340,0.345
+consumer1@example.cy GET /consumer/gdpr.php,Privacy (GDPR),200,3,0.327,0.338,0.344
+officer1@mdms.cy GET /staff/gdpr.php,GDPR review,200,3,0.324,0.338,0.344
+officer1@mdms.cy GET /staff/work-order.php?id=10,Work order #10,200,3,0.325,0.341,0.344
+consumer2@example.cy GET /account/profile.php,My profile,200,3,0.313,0.342,0.342
+officer1@mdms.cy GET /staff/gdpr.php?id=2,GDPR request #2,200,3,0.334,0.339,0.340
+admin@mdms.cy GET /account/profile.php,My profile,200,3,0.331,0.336,0.340
+consumer2@example.cy GET /consumer/history.php?premise_id=3,Access to past data,200,3,0.324,0.330,0.339
+desk@flexpool.cy GET /market/api/portfolio.php,application/json; charset=UTF-8,200,3,0.336,0.338,0.339
+officer1@mdms.cy GET /staff/catalogs.php?catalog=service-types,Service types,200,3,0.318,0.326,0.330
+officer1@mdms.cy GET /staff/,Officer / admin area,200,3,0.064,0.070,0.146
+(any) GET /login.php,login page,200,9,0.033,0.060,0.091
+dso@mdms.cy GET /dso/vee.php,Run VEE,200,3,0.060,0.066,0.086
+officer1@mdms.cy GET /tso/map.php,Map,200,3,0.054,0.070,0.084
+dso@mdms.cy GET /tso/map.php,Map,200,3,0.049,0.064,0.082
+dso@mdms.cy GET /account/password.php,Change my password,200,3,0.066,0.078,0.080
+officer1@mdms.cy GET /dso/finalize.php,Finalize a day,200,3,0.062,0.065,0.079
+dso@mdms.cy GET /dso/ingest.php,Ingest telemetry,200,3,0.062,0.071,0.077
+consumer1@example.cy GET /home.php,Home,200,3,0.032,0.044,0.074
+dso@mdms.cy GET /home.php,Home,200,3,0.050,0.065,0.072
+officer1@mdms.cy GET /dso/ingest.php,Ingest telemetry,200,3,0.066,0.067,0.071
+desk@flexpool.cy GET /market/data.php,Data for other systems,200,3,0.051,0.052,0.070
+dso@mdms.cy GET /dso/finalize.php,Finalize a day,200,3,0.052,0.065,0.069
+billing@eacsupply.cy GET /home.php,Home,200,3,0.035,0.059,0.068
+desk@flexpool.cy GET /account/password.php,Change my password,200,3,0.055,0.061,0.068
+tech1@mdms.cy GET /account/password.php,Change my password,200,3,0.048,0.052,0.067
+admin@mdms.cy GET /tso/map.php,Map,200,3,0.032,0.037,0.067
+tech1@mdms.cy GET /home.php,Home,200,3,0.059,0.065,0.065
+admin@mdms.cy GET /staff/,Officer / admin area,200,3,0.039,0.057,0.065
+consumer2@example.cy GET /home.php,Home,200,3,0.033,0.055,0.064
+officer1@mdms.cy GET /dso/vee.php,Run VEE,200,3,0.044,0.058,0.064
+officer1@mdms.cy GET /home.php,Home,200,3,0.041,0.046,0.061
+officer1@mdms.cy GET /account/password.php,Change my password,200,3,0.055,0.057,0.061
+desk@flexpool.cy GET /home.php,Home,200,3,0.045,0.051,0.059
+admin@mdms.cy GET /account/password.php,Change my password,200,3,0.056,0.056,0.058
+admin@mdms.cy GET /home.php,Home,200,3,0.039,0.049,0.057
+tso@mdms.cy GET /home.php,Home,200,3,0.041,0.053,0.057
+billing@eacsupply.cy GET /market/data.php,Data for other systems,200,3,0.040,0.047,0.056
+billing@eacsupply.cy GET /account/password.php,Change my password,200,3,0.052,0.053,0.054
+consumer1@example.cy GET /account/password.php,Change my password,200,3,0.045,0.051,0.052
+consumer2@example.cy GET /account/password.php,Change my password,200,3,0.033,0.048,0.051
+tso@mdms.cy GET /tso/map.php,Map,200,3,0.031,0.044,0.048
+tso@mdms.cy GET /account/password.php,Change my password,200,3,0.032,0.036,0.046

@@ -1,0 +1,14 @@
+# S static files vs committed deploy/mdms-app.zip (060e628), 2026-12-01T12:36:12Z
+map.css S=9687b62c57cd zip=cb6f8fcc7f55 DIFFERENT
+map.js S=fb94c5dfb40b zip=fb94c5dfb40b same
+style.css S=43069d3bfed9 zip=863795ab5291 DIFFERENT
+leaflet/LICENSE S=53e8dc258620 zip=53e8dc258620 same
+leaflet/leaflet.css S=a78371028241 zip=a78371028241 same
+leaflet/leaflet.js S=db49d009c841 zip=db49d009c841 same
+
+# headers
+HTTP/1.1 200 OK
+Server: Apache/2.4.6 (CentOS) OpenSSL/1.0.2k-fips PHP/8.0.30
+X-Powered-By: PHP/8.0.30
+map.css ignoring CR: S=cb6f8fcc7f55 zip=cb6f8fcc7f55 same
+style.css ignoring CR: S=863795ab5291 zip=863795ab5291 same
