@@ -2,25 +2,23 @@
 
 *MDMS-Cy — EPL342 Databases, Group 10.*
 
-Generated from the SQL Server system catalogs.
-
-Database: MDMS_ELIANA_TEST.
-
-Schema: dbo.
+Schema v7 after normalization to 3NF. The catalog was extracted from a fresh local SQL Server build of commit `a316334`.
 
 ## Database overview
 
 | Object | Count |
 |---|---:|
-| Tables | 25 |
+| Tables | 31 |
+| Columns | 239 |
+| Views | 8 |
+| Scalar functions | 8 |
+| Table-valued functions | 2 |
+| Stored procedures | 119 |
 | Triggers | 24 |
-| Stored procedures | 118 |
-| Foreign keys | 50 |
+| Foreign keys | 57 |
+| CHECK constraints | 83 |
 
-PK = Primary key; FK = Foreign key.
-
-The following sections describe each table,
-its columns, constraints, indexes and triggers.
+PK = Primary key. FK = Foreign key.
 
 ## 1. AGGREGATE
 
@@ -67,7 +65,6 @@ Stored measurement aggregates.
 ([sample_count]>=(0))
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_AGGREGATE` (PRIMARY KEY, CLUSTERED): aggregate_id
@@ -78,8 +75,6 @@ Stored measurement aggregates.
 
 - `tr_AGGREGATE_immutable`
 - `tr_AGGREGATE_threshold_alert`
-
----
 
 ## 2. AUDIT_LOG
 
@@ -119,7 +114,6 @@ Traceable records of critical system actions.
 ([actor_type]='DEVICE' OR [actor_type]='SYSTEM' OR [actor_type]='USER')
 ~~~
 
-
 ### Keys and indexes
 
 - `IX_AUDIT_LOG_object` (INDEX, NONCLUSTERED): object_type, object_id, logged_at
@@ -128,8 +122,6 @@ Traceable records of critical system actions.
 ### Triggers
 
 - `tr_AUDIT_LOG_append_only`
-
----
 
 ## 3. BILL
 
@@ -178,7 +170,6 @@ Issued electricity bills.
 ([status]='CANCELLED' OR [status]='OVERDUE' OR [status]='PAID' OR [status]='PARTIALLY_PAID' OR [status]='ISSUED')
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_BILL` (PRIMARY KEY, CLUSTERED): bill_id
@@ -188,9 +179,33 @@ Issued electricity bills.
 
 - `tr_BILL_no_delete`
 
----
+## 4. DISTRICT
 
-## 4. DOCUMENT
+District reference values used by municipalities and technician availability.
+
+### Columns
+
+| Column | Data type | Nullable | Key | Default / Other |
+|---|---|---|---|---|
+| district_name | NVARCHAR(30) | No | PK | - |
+
+### Foreign keys
+
+None.
+
+### CHECK constraints
+
+None.
+
+### Keys and indexes
+
+- `PK_DISTRICT` (PRIMARY KEY, CLUSTERED): district_name
+
+### Triggers
+
+None.
+
+## 5. DOCUMENT
 
 Supporting technical documents and certificates.
 
@@ -233,7 +248,6 @@ Supporting technical documents and certificates.
 ([user_id] IS NOT NULL AND [meter_id] IS NULL AND ([doc_type]='TRAINING_CERT' OR [doc_type]='INSTALLER_LICENSE' OR [doc_type]='ID_CARD') OR [meter_id] IS NOT NULL AND [user_id] IS NULL AND ([doc_type]='ENCRYPTION_CERT' OR [doc_type]='CE_DECLARATION' OR [doc_type]='CALIBRATION_CERT'))
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_DOCUMENT` (PRIMARY KEY, CLUSTERED): document_id
@@ -243,11 +257,9 @@ Supporting technical documents and certificates.
 
 - `tr_DOCUMENT_audit`
 
----
+## 6. EVENT
 
-## 5. EVENT
-
-Operational events and alerts.
+Recorded events classified through the event type catalog.
 
 ### Columns
 
@@ -255,8 +267,7 @@ Operational events and alerts.
 |---|---|---|---|---|
 | event_id | BIGINT | No | PK | IDENTITY |
 | event_timestamp | DATETIME2(0) | No | - | - |
-| event_type | VARCHAR(40) | No | - | - |
-| severity | VARCHAR(10) | No | - | - |
+| event_type | VARCHAR(40) | No | FK | - |
 | description | NVARCHAR(500) | Yes | - | - |
 | meter_id | INT | Yes | FK | - |
 | transformer_id | INT | Yes | FK | - |
@@ -264,17 +275,12 @@ Operational events and alerts.
 
 ### Foreign keys
 
+- `FK_EVENT_event_type`: `event_type` → `EVENT_TYPE.event_type`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_EVENT_meter`: `meter_id` → `METER.meter_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_EVENT_packet`: `packet_id` → `TELEMETRY_PACKET.packet_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_EVENT_transformer`: `transformer_id` → `TRANSFORMER.transformer_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 
 ### CHECK constraints
-
-**CK_EVENT_severity**
-
-~~~sql
-([severity]='CRITICAL' OR [severity]='WARNING' OR [severity]='INFO')
-~~~
 
 **CK_EVENT_source**
 
@@ -282,10 +288,15 @@ Operational events and alerts.
 ([meter_id] IS NOT NULL OR [transformer_id] IS NOT NULL OR [packet_id] IS NOT NULL)
 ~~~
 
+**CK_EVENT_target**
+
+~~~sql
+(NOT ([meter_id] IS NOT NULL AND [transformer_id] IS NOT NULL))
+~~~
 
 ### Keys and indexes
 
-- `IX_EVENT_meter_time` (INDEX, NONCLUSTERED): meter_id, event_timestamp; INCLUDE event_type, severity
+- `IX_EVENT_meter_time` (INDEX, NONCLUSTERED): meter_id, event_timestamp; INCLUDE event_type
 - `PK_EVENT` (PRIMARY KEY, CLUSTERED): event_id
 
 ### Triggers
@@ -293,9 +304,39 @@ Operational events and alerts.
 - `tr_EVENT_notify`
 - `tr_EVENT_work_order`
 
----
+## 7. EVENT_TYPE
 
-## 6. GDPR_REQUEST
+Event categories and their default severity.
+
+### Columns
+
+| Column | Data type | Nullable | Key | Default / Other |
+|---|---|---|---|---|
+| event_type | VARCHAR(40) | No | PK | - |
+| severity | VARCHAR(10) | No | - | - |
+| description | NVARCHAR(200) | Yes | - | - |
+
+### Foreign keys
+
+None.
+
+### CHECK constraints
+
+**CK_EVENT_TYPE_severity**
+
+~~~sql
+([severity]='CRITICAL' OR [severity]='WARNING' OR [severity]='INFO')
+~~~
+
+### Keys and indexes
+
+- `PK_EVENT_TYPE` (PRIMARY KEY, CLUSTERED): event_type
+
+### Triggers
+
+None.
+
+## 8. GDPR_REQUEST
 
 Privacy and data retention requests.
 
@@ -308,7 +349,7 @@ Privacy and data retention requests.
 | status | VARCHAR(20) | No | - | ('SUBMITTED') |
 | submitted_at | DATETIME2(0) | No | - | (sysutcdatetime()) |
 | decided_at | DATETIME2(0) | Yes | - | - |
-| user_id | INT | No | FK | - |
+| user_id | INT | Yes | FK | - |
 | meter_id | INT | Yes | FK | - |
 
 ### Foreign keys
@@ -318,16 +359,16 @@ Privacy and data retention requests.
 
 ### CHECK constraints
 
-**CK_GDPR_REQUEST_meter**
-
-~~~sql
-([request_type]<>'RETENTION_REDUCTION' OR [meter_id] IS NOT NULL)
-~~~
-
 **CK_GDPR_REQUEST_status**
 
 ~~~sql
 ([status]='EXECUTED' OR [status]='REJECTED' OR [status]='APPROVED' OR [status]='PRE_APPROVED' OR [status]='UNDER_REVIEW' OR [status]='SUBMITTED')
+~~~
+
+**CK_GDPR_REQUEST_target**
+
+~~~sql
+([request_type]='RIGHT_TO_BE_FORGOTTEN' AND [user_id] IS NOT NULL AND [meter_id] IS NULL OR [request_type]='RETENTION_REDUCTION' AND [meter_id] IS NOT NULL AND [user_id] IS NULL)
 ~~~
 
 **CK_GDPR_REQUEST_type**
@@ -335,7 +376,6 @@ Privacy and data retention requests.
 ~~~sql
 ([request_type]='RETENTION_REDUCTION' OR [request_type]='RIGHT_TO_BE_FORGOTTEN')
 ~~~
-
 
 ### Keys and indexes
 
@@ -345,9 +385,42 @@ Privacy and data retention requests.
 
 - `tr_GDPR_REQUEST_audit`
 
----
+## 9. HISTORICAL_ACCESS
 
-## 7. METER
+Purchased access to historic readings for a premise, user and month.
+
+### Columns
+
+| Column | Data type | Nullable | Key | Default / Other |
+|---|---|---|---|---|
+| payment_id | INT | No | PK, FK | - |
+| meter_id | INT | No | FK | - |
+| access_from | DATE | No | - | - |
+| access_to | DATE | No | - | - |
+
+### Foreign keys
+
+- `FK_HISTORICAL_ACCESS_meter`: `meter_id` → `METER.meter_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
+- `FK_HISTORICAL_ACCESS_payment`: `payment_id` → `PAYMENT.payment_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
+
+### CHECK constraints
+
+**CK_HISTORICAL_ACCESS_dates**
+
+~~~sql
+([access_to]>=[access_from])
+~~~
+
+### Keys and indexes
+
+- `IX_HISTORICAL_ACCESS_meter` (INDEX, NONCLUSTERED): meter_id, access_from, access_to
+- `PK_HISTORICAL_ACCESS` (PRIMARY KEY, CLUSTERED): payment_id
+
+### Triggers
+
+None.
+
+## 10. METER
 
 Installed smart meters and technical attributes.
 
@@ -430,7 +503,6 @@ Installed smart meters and technical attributes.
 ([status]='REMOVED' OR [status]='FAULTY' OR [status]='INACTIVE' OR [status]='ACTIVE' OR [status]='PENDING')
 ~~~
 
-
 ### Keys and indexes
 
 - `IX_METER_premise` (INDEX, NONCLUSTERED): premise_id; INCLUDE status, removed_at
@@ -446,9 +518,7 @@ Installed smart meters and technical attributes.
 - `tr_METER_audit`
 - `tr_METER_transformer_guard`
 
----
-
-## 8. METER_READING
+## 11. METER_READING
 
 Individual meter measurements.
 
@@ -510,7 +580,6 @@ Individual meter measurements.
 ([status]='EDITED' OR [status]='ESTIMATED' OR [status]='SUSPECT' OR [status]='VALID' OR [status]='PENDING')
 ~~~
 
-
 ### Keys and indexes
 
 - `IX_METER_READING_not_final` (INDEX, NONCLUSTERED): meter_id, reading_timestamp; INCLUDE obis_code, value, delta_value, status; WHERE ([is_final]=(0))
@@ -524,9 +593,7 @@ Individual meter measurements.
 - `tr_METER_READING_edit_audit`
 - `tr_METER_READING_immutable`
 
----
-
-## 9. METER_TYPE
+## 12. METER_TYPE
 
 Smart meter model reference data.
 
@@ -557,7 +624,6 @@ None.
 ([connection_phases]=(3) OR [connection_phases]=(1))
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_METER_TYPE` (PRIMARY KEY, CLUSTERED): meter_type_id
@@ -567,9 +633,36 @@ None.
 
 None.
 
----
+## 13. MUNICIPALITY
 
-## 10. NOTIFICATION
+Municipalities and their districts.
+
+### Columns
+
+| Column | Data type | Nullable | Key | Default / Other |
+|---|---|---|---|---|
+| municipality_id | INT | No | PK | IDENTITY |
+| municipality_name | NVARCHAR(80) | No | - | - |
+| district_name | NVARCHAR(30) | No | FK | - |
+
+### Foreign keys
+
+- `FK_MUNICIPALITY_district`: `district_name` → `DISTRICT.district_name`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
+
+### CHECK constraints
+
+None.
+
+### Keys and indexes
+
+- `PK_MUNICIPALITY` (PRIMARY KEY, CLUSTERED): municipality_id
+- `UQ_MUNICIPALITY_name_district` (UNIQUE CONSTRAINT, NONCLUSTERED): municipality_name, district_name
+
+### Triggers
+
+None.
+
+## 14. NOTIFICATION
 
 Notification records and delivery status.
 
@@ -605,7 +698,6 @@ Notification records and delivery status.
 ([status]='FAILED' OR [status]='SENT' OR [status]='SIMULATED')
 ~~~
 
-
 ### Keys and indexes
 
 - `IX_NOTIFICATION_user` (INDEX, NONCLUSTERED): user_id, created_at
@@ -616,9 +708,7 @@ Notification records and delivery status.
 
 None.
 
----
-
-## 11. OBIS_CODE
+## 15. OBIS_CODE
 
 Measurement codes, units and validation ranges.
 
@@ -651,7 +741,6 @@ None.
 ([valid_min] IS NULL OR [valid_max] IS NULL OR [valid_max]>=[valid_min])
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_OBIS_CODE` (PRIMARY KEY, CLUSTERED): obis_code
@@ -660,9 +749,7 @@ None.
 
 None.
 
----
-
-## 12. ORGANIZATION
+## 16. ORGANIZATION
 
 Supplier and aggregator organizations.
 
@@ -686,7 +773,6 @@ None.
 ([org_type]='AGGREGATOR' OR [org_type]='SUPPLIER')
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_ORGANIZATION` (PRIMARY KEY, CLUSTERED): organization_id
@@ -696,11 +782,9 @@ None.
 
 None.
 
----
+## 17. PAYMENT
 
-## 13. PAYMENT
-
-Financial transactions and payments.
+Payments applied to bills.
 
 ### Columns
 
@@ -712,27 +796,17 @@ Financial transactions and payments.
 | method | VARCHAR(20) | No | - | - |
 | status | VARCHAR(20) | No | - | ('COMPLETED') |
 | transaction_reference | VARCHAR(60) | Yes | - | - |
-| access_from | DATE | Yes | - | - |
-| access_to | DATE | Yes | - | - |
-| user_id | INT | No | FK | - |
+| user_id | INT | Yes | FK | - |
 | bill_id | INT | Yes | FK | - |
 | service_type_id | INT | Yes | FK | - |
-| access_meter_id | INT | Yes | FK | - |
 
 ### Foreign keys
 
-- `FK_PAYMENT_access_meter`: `access_meter_id` → `METER.meter_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_PAYMENT_bill`: `bill_id` → `BILL.bill_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_PAYMENT_service_type`: `service_type_id` → `SERVICE_TYPE.service_type_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_PAYMENT_user`: `user_id` → `USER_ACCOUNT.user_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 
 ### CHECK constraints
-
-**CK_PAYMENT_access**
-
-~~~sql
-([access_meter_id] IS NULL AND [access_from] IS NULL AND [access_to] IS NULL OR [access_meter_id] IS NOT NULL AND [service_type_id] IS NOT NULL AND [access_from] IS NOT NULL AND [access_to] IS NOT NULL AND [access_to]>=[access_from])
-~~~
 
 **CK_PAYMENT_amount**
 
@@ -749,7 +823,7 @@ Financial transactions and payments.
 **CK_PAYMENT_purpose**
 
 ~~~sql
-((case when [bill_id] IS NULL then (0) else (1) end+case when [service_type_id] IS NULL then (0) else (1) end)=(1))
+([bill_id] IS NOT NULL AND [service_type_id] IS NULL AND [user_id] IS NULL OR [bill_id] IS NULL AND [service_type_id] IS NOT NULL AND [user_id] IS NOT NULL)
 ~~~
 
 **CK_PAYMENT_status**
@@ -757,7 +831,6 @@ Financial transactions and payments.
 ~~~sql
 ([status]='REFUNDED' OR [status]='FAILED' OR [status]='COMPLETED' OR [status]='PENDING')
 ~~~
-
 
 ### Keys and indexes
 
@@ -770,11 +843,41 @@ Financial transactions and payments.
 - `tr_PAYMENT_bill_status`
 - `tr_PAYMENT_no_delete`
 
----
+## 18. POSTAL_AREA
 
-## 14. PREMISE
+Postal codes with their parish and municipality.
 
-Consumer premises.
+### Columns
+
+| Column | Data type | Nullable | Key | Default / Other |
+|---|---|---|---|---|
+| postal_code | CHAR(4) | No | PK | - |
+| parish | NVARCHAR(80) | No | - | - |
+| municipality_id | INT | No | FK | - |
+
+### Foreign keys
+
+- `FK_POSTAL_AREA_municipality`: `municipality_id` → `MUNICIPALITY.municipality_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
+
+### CHECK constraints
+
+**CK_POSTAL_AREA_postal_code**
+
+~~~sql
+([postal_code] like '[0-9][0-9][0-9][0-9]')
+~~~
+
+### Keys and indexes
+
+- `PK_POSTAL_AREA` (PRIMARY KEY, CLUSTERED): postal_code
+
+### Triggers
+
+None.
+
+## 19. PREMISE
+
+Metered premises linked to postal areas.
 
 ### Columns
 
@@ -785,10 +888,7 @@ Consumer premises.
 | latitude | DECIMAL(9,6) | No | - | - |
 | longitude | DECIMAL(9,6) | No | - | - |
 | usage_type | VARCHAR(20) | No | - | - |
-| district | NVARCHAR(30) | No | - | - |
-| municipality | NVARCHAR(80) | No | - | - |
-| parish | NVARCHAR(80) | No | - | - |
-| postal_code | CHAR(4) | No | - | - |
+| postal_code | CHAR(4) | No | FK | - |
 | prosumer_scheme | VARCHAR(20) | No | - | ('NONE') |
 | monthly_threshold_kwh | DECIMAL(18,4) | Yes | - | - |
 | user_id | INT | No | FK | - |
@@ -798,16 +898,11 @@ Consumer premises.
 ### Foreign keys
 
 - `FK_PREMISE_aggregator`: `aggregator_org_id` → `ORGANIZATION.organization_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
+- `FK_PREMISE_postal_area`: `postal_code` → `POSTAL_AREA.postal_code`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_PREMISE_supplier`: `supplier_org_id` → `ORGANIZATION.organization_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_PREMISE_user`: `user_id` → `USER_ACCOUNT.user_id`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 
 ### CHECK constraints
-
-**CK_PREMISE_district**
-
-~~~sql
-([district]=N'Κερύνεια' OR [district]=N'Αμμόχωστος' OR [district]=N'Πάφος' OR [district]=N'Λάρνακα' OR [district]=N'Λεμεσός' OR [district]=N'Λευκωσία')
-~~~
 
 **CK_PREMISE_lat**
 
@@ -819,12 +914,6 @@ Consumer premises.
 
 ~~~sql
 ([longitude]>=(-180) AND [longitude]<=(180))
-~~~
-
-**CK_PREMISE_postal_code**
-
-~~~sql
-([postal_code] like '[0-9][0-9][0-9][0-9]')
 ~~~
 
 **CK_PREMISE_prosumer_scheme**
@@ -845,7 +934,6 @@ Consumer premises.
 ([usage_type]='AGRICULTURAL' OR [usage_type]='INDUSTRIAL' OR [usage_type]='COMMERCIAL' OR [usage_type]='RESIDENTIAL')
 ~~~
 
-
 ### Keys and indexes
 
 - `IX_PREMISE_aggregator` (INDEX, NONCLUSTERED): aggregator_org_id; INCLUDE prosumer_scheme
@@ -856,9 +944,7 @@ Consumer premises.
 
 - `tr_PREMISE_guard`
 
----
-
-## 15. REMOTE_COMMAND
+## 20. REMOTE_COMMAND
 
 Remote meter commands and execution state.
 
@@ -911,7 +997,6 @@ Remote meter commands and execution state.
 ([command_type]='FIRMWARE_UPGRADE' OR [command_type]='RECONNECT' OR [command_type]='DISCONNECT')
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_REMOTE_COMMAND` (PRIMARY KEY, CLUSTERED): command_id
@@ -921,9 +1006,7 @@ Remote meter commands and execution state.
 - `tr_REMOTE_COMMAND_audit`
 - `tr_REMOTE_COMMAND_guard`
 
----
-
-## 16. ROLE
+## 21. ROLE
 
 Available user roles.
 
@@ -950,9 +1033,7 @@ None.
 
 None.
 
----
-
-## 17. SERVICE_TYPE
+## 22. SERVICE_TYPE
 
 Configurable chargeable services.
 
@@ -977,7 +1058,6 @@ None.
 ([fee]>=(0))
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_SERVICE_TYPE` (PRIMARY KEY, CLUSTERED): service_type_id
@@ -987,9 +1067,7 @@ None.
 
 None.
 
----
-
-## 18. TARIFF
+## 23. TARIFF
 
 Electricity tariff definitions.
 
@@ -1021,7 +1099,6 @@ None.
 ([rate]>=(0))
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_TARIFF` (PRIMARY KEY, CLUSTERED): tariff_id
@@ -1031,9 +1108,7 @@ None.
 
 None.
 
----
-
-## 19. TECHNICIAN_AVAILABILITY
+## 24. TECHNICIAN_AVAILABILITY
 
 Technician scheduling availability.
 
@@ -1045,26 +1120,20 @@ Technician scheduling availability.
 | avail_date | DATE | No | PK | - |
 | start_time | TIME(0) | No | PK | - |
 | end_time | TIME(0) | No | - | - |
-| district | NVARCHAR(30) | No | - | - |
+| district | NVARCHAR(30) | No | FK | - |
 
 ### Foreign keys
 
+- `FK_TECHNICIAN_AVAILABILITY_district`: `district` → `DISTRICT.district_name`. ON DELETE NO_ACTION; ON UPDATE NO_ACTION.
 - `FK_TECHNICIAN_AVAILABILITY_user`: `user_id` → `USER_ACCOUNT.user_id`. ON DELETE CASCADE; ON UPDATE NO_ACTION.
 
 ### CHECK constraints
-
-**CK_TECHNICIAN_AVAILABILITY_district**
-
-~~~sql
-([district]=N'Κερύνεια' OR [district]=N'Αμμόχωστος' OR [district]=N'Πάφος' OR [district]=N'Λάρνακα' OR [district]=N'Λεμεσός' OR [district]=N'Λευκωσία')
-~~~
 
 **CK_TECHNICIAN_AVAILABILITY_time**
 
 ~~~sql
 ([end_time]>[start_time])
 ~~~
-
 
 ### Keys and indexes
 
@@ -1074,9 +1143,7 @@ Technician scheduling availability.
 
 None.
 
----
-
-## 20. TELEMETRY_PACKET
+## 25. TELEMETRY_PACKET
 
 Incoming telemetry packets.
 
@@ -1118,7 +1185,6 @@ Incoming telemetry packets.
 ([match_status]='QUARANTINED' OR [match_status]='COMM_ERROR' OR [match_status]='UNMATCHED' OR [match_status]='MATCHED')
 ~~~
 
-
 ### Keys and indexes
 
 - `IX_TELEMETRY_PACKET_network` (INDEX, NONCLUSTERED): meter_network_id, received_at
@@ -1128,9 +1194,7 @@ Incoming telemetry packets.
 
 - `tr_TELEMETRY_PACKET_failure_event`
 
----
-
-## 21. TRANSFORMER
+## 26. TRANSFORMER
 
 Transformer hierarchy and geographical areas.
 
@@ -1192,7 +1256,6 @@ Transformer hierarchy and geographical areas.
 ([parent_transformer_id] IS NULL OR [parent_transformer_id]<>[transformer_id])
 ~~~
 
-
 ### Keys and indexes
 
 - `IX_TRANSFORMER_parent` (INDEX, NONCLUSTERED): parent_transformer_id
@@ -1203,9 +1266,7 @@ Transformer hierarchy and geographical areas.
 
 - `tr_TRANSFORMER_tree_guard`
 
----
-
-## 22. TRANSFORMER_CURRENT_STATE
+## 27. TRANSFORMER_CURRENT_STATE
 
 Current transformer operating state.
 
@@ -1240,7 +1301,6 @@ Current transformer operating state.
 (datepart(minute,[reference_15_min])%(15)=(0) AND datepart(second,[reference_15_min])=(0))
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_TRANSFORMER_CURRENT_STATE` (PRIMARY KEY, CLUSTERED): state_id
@@ -1250,9 +1310,7 @@ Current transformer operating state.
 
 None.
 
----
-
-## 23. TRANSFORMER_READING
+## 28. TRANSFORMER_READING
 
 Transformer-level measurements.
 
@@ -1279,7 +1337,6 @@ Transformer-level measurements.
 (datepart(minute,[reading_timestamp])%(15)=(0) AND datepart(second,[reading_timestamp])=(0))
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_TRANSFORMER_READING` (PRIMARY KEY, CLUSTERED): transformer_reading_id
@@ -1289,9 +1346,7 @@ Transformer-level measurements.
 
 None.
 
----
-
-## 24. USER_ACCOUNT
+## 29. USER_ACCOUNT
 
 User identity, role and account information.
 
@@ -1367,7 +1422,6 @@ User identity, role and account information.
 ([role_code]<>'TECHNICIAN' OR [birth_date] IS NOT NULL AND [photo_path] IS NOT NULL AND [specialty] IS NOT NULL)
 ~~~
 
-
 ### Keys and indexes
 
 - `PK_USER_ACCOUNT` (PRIMARY KEY, CLUSTERED): user_id
@@ -1378,9 +1432,7 @@ User identity, role and account information.
 - `tr_USER_ACCOUNT_audit`
 - `tr_USER_ACCOUNT_no_delete`
 
----
-
-## 25. WORK_ORDER
+## 30. WORK_ORDER
 
 Field operations and consumer service requests.
 
@@ -1400,7 +1452,6 @@ Field operations and consumer service requests.
 | completed_at | DATETIME2(0) | Yes | - | - |
 | findings | NVARCHAR(2000) | Yes | - | - |
 | evidence_path | VARCHAR(500) | Yes | - | - |
-| persons_to_notify | NVARCHAR(500) | Yes | - | - |
 | requested_by_user_id | INT | No | FK | - |
 | technician_user_id | INT | Yes | FK | - |
 | premise_id | INT | Yes | FK | - |
@@ -1458,7 +1509,7 @@ Field operations and consumer service requests.
 **CK_WORK_ORDER_target**
 
 ~~~sql
-([premise_id] IS NOT NULL OR [meter_id] IS NOT NULL)
+([meter_id] IS NOT NULL AND [premise_id] IS NULL OR [meter_id] IS NULL AND [premise_id] IS NOT NULL)
 ~~~
 
 **CK_WORK_ORDER_type**
@@ -1466,7 +1517,6 @@ Field operations and consumer service requests.
 ~~~sql
 ([work_type]='ANTI_TAMPER' OR [work_type]='FAULT_REPAIR' OR [work_type]='TECHNICAL_CHECK' OR [work_type]='REPLACEMENT' OR [work_type]='INSTALLATION')
 ~~~
-
 
 ### Keys and indexes
 
@@ -1478,4 +1528,29 @@ Field operations and consumer service requests.
 - `tr_WORK_ORDER_audit`
 - `tr_WORK_ORDER_technician_guard`
 
----
+## 31. WORK_ORDER_NOTIFY
+
+Recipients to notify for a work order.
+
+### Columns
+
+| Column | Data type | Nullable | Key | Default / Other |
+|---|---|---|---|---|
+| work_order_id | INT | No | PK, FK | - |
+| recipient | NVARCHAR(150) | No | PK | - |
+
+### Foreign keys
+
+- `FK_WORK_ORDER_NOTIFY_work_order`: `work_order_id` → `WORK_ORDER.work_order_id`. ON DELETE CASCADE; ON UPDATE NO_ACTION.
+
+### CHECK constraints
+
+None.
+
+### Keys and indexes
+
+- `PK_WORK_ORDER_NOTIFY` (PRIMARY KEY, CLUSTERED): work_order_id, recipient
+
+### Triggers
+
+None.
