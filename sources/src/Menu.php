@@ -12,7 +12,10 @@ namespace Mdms;
  */
 final class Menu
 {
-    /** @return array<int,array{label:string,href:string}>  href is a full URL path (base included) */
+    /**
+     * @return array<int,array{label:string,href:string,area:string}>  href is a full URL path (base included);
+     *         area is the folder of the menu file (consumer, dso, ...), used by the layout to group the entries
+     */
     public static function forRole(string $role): array
     {
         $items = [];
@@ -22,7 +25,8 @@ final class Menu
             foreach ((array) require $file as $item) {
                 if (isset($item['label'], $item['href'], $item['roles']) && in_array($role, (array) $item['roles'], true)) {
                     // menu files hold application paths; the base (sub-folder) is added here
-                    $items[] = ['label' => (string) $item['label'], 'href' => View::url((string) $item['href'])];
+                    $items[] = ['label' => (string) $item['label'], 'href' => View::url((string) $item['href']),
+                                'area' => basename(dirname($file))];
                 }
             }
         }
