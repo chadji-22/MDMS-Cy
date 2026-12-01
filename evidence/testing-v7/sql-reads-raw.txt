@@ -1,0 +1,185 @@
+# reads.sql start 2026-12-01T12:35:49Z
+RES|read-consumer|1|sp_GetMyProfile 12|4.9|
+RES|read-consumer|1|sp_ListMyPremises 12|5.4|
+RES|read-consumer|1|sp_ListSuppliers|4.0|
+RES|read-consumer|1|sp_GetPremiseReadings p3 2 days|19.1|
+RES|read-consumer|1|sp_GetPremiseReadings p3 31 days|25.1|
+RES|read-consumer|1|sp_GetPremiseReadings p1 not bought (50008)|7.0|ERROR 50008: Access to past data is not bought for this period, or the period is outside the retention time.
+RES|read-consumer|1|sp_GetPremiseAggregates DAY|114.7|
+RES|read-consumer|1|sp_GetPremiseAggregates MONTH|17.2|
+RES|read-consumer|1|sp_GetHistoricalAccessQuote|8.9|
+RES|read-consumer|1|sp_GetPremiseEvents|71.1|
+RES|read-consumer|1|sp_ListMyNotifications|52.0|
+RES|read-consumer|1|sp_ListMyWorkOrders (consumer)|150.1|
+RES|read-consumer|1|sp_GetWorkOrderHistory (consumer)|92.6|
+RES|read-consumer|1|sp_GetMyBillsAndPayments|8.9|
+RES|read-consumer|1|sp_ListServiceTypes|4.2|
+RES|read-consumer|1|sp_ListGdprRequests (consumer)|83.8|
+RES|read-technician|1|sp_ListMyWorkOrders (technician)|7.8|
+RES|read-technician|1|sp_GetWorkOrderHistory (technician)|5.0|
+RES|read-technician|1|sp_GetMyAvailability|17.0|
+RES|read-technician|1|sp_ListMyDocuments|21.0|
+RES|read-technician|1|sp_GetMeter (technician)|95.9|
+RES|read-staff|1|sp_ListOrganizations|12.6|
+RES|read-staff|1|sp_GetAuditLog page 1|31.4|
+RES|read-staff|1|sp_GetAuditLog page 5|5.2|
+RES|read-staff|1|sp_ReportSystemStatistics|345.0|
+RES|read-staff|1|sp_ListReferenceCatalog meter-types|29.0|
+RES|read-staff|1|sp_ListReferenceCatalog service-types|5.3|
+RES|read-staff|1|sp_ListReferenceCatalog obis|6.1|
+RES|read-staff|1|sp_ListReferenceCatalog tariffs|4.7|
+RES|read-staff|1|sp_ListGdprRequests (officer)|7.0|
+RES|read-staff|1|sp_ListMeters (officer)|72.3|
+RES|read-staff|1|sp_GetMeter (officer)|5.0|
+RES|read-staff|1|sp_ListPendingTechnicians|33.9|
+RES|read-staff|1|sp_GetTechnicianReview|36.3|
+RES|read-staff|1|sp_ListWorkOrders|60.6|
+RES|read-staff|1|sp_FindAvailableTechnicians|8.7|
+RES|read-staff|1|sp_ListCommands|62.0|
+RES|read-staff|1|sp_ListUsers (SQL only)|35.2|
+RES|read-dso|1|sp_ListSuspectReadings|61.3|
+RES|read-dso|1|sp_GetEvents|117.1|
+RES|read-dso|1|sp_ReportVoltageEvents root|191.0|
+RES|read-dso|1|sp_ReportPhaseUnbalance root|197.6|
+RES|read-dso|1|sp_ReportTechnicalLosses tx15|131.0|
+RES|read-tso|1|sp_GetGridOverview|146.3|
+RES|read-tso|1|sp_GetTransformerTree|209.0|
+RES|read-tso|1|sp_GetTransformerState|84.4|
+RES|read-tso|1|sp_FindGeofenceForPoint|39.1|
+RES|read-tso|1|sp_ListMeters (map)|4.7|
+RES|read-market|1|sp_GetPortfolioSummary supplier|62.6|
+RES|read-market|1|sp_GetPortfolioSummary aggregator|5.7|
+RES|read-market|1|sp_GetDayAheadAggregates level 1|231.0|
+RES|read-market|1|sp_GetDayAheadAggregates level 2|51.1|
+RES|read-market|1|sp_GetDayAheadAggregates level 3|51.9|
+RES|read-market|1|sp_GetIntradayProvisional|206.5|
+RES|read-market|1|sp_ListSupplierBills|90.6|
+RES|read-consumer|1|sp_GetMyBillsAndPayments (consumer2: bought access)|5.5|
+RES|read-consumer|1|sp_GetPremiseEvents p4 (consumer2)|4.0|
+RES|read-dso|1|sp_GetEvents CRITICAL|4.9|
+RES|read-staff|1|sp_ListWorkOrders district ?e???s?a|5.8|
+RES|read-staff|1|sp_GetMeter (officer, meter 11 ????a?a)|5.4|
+RES|read-staff|1|sp_ListMeters district ?eµes??|4.4|
+RES|read-consumer|2|sp_GetMyProfile 12|4.0|
+RES|read-consumer|2|sp_ListMyPremises 12|5.2|
+RES|read-consumer|2|sp_ListSuppliers|4.4|
+RES|read-consumer|2|sp_GetPremiseReadings p3 2 days|12.4|
+RES|read-consumer|2|sp_GetPremiseReadings p3 31 days|24.3|
+RES|read-consumer|2|sp_GetPremiseReadings p1 not bought (50008)|7.0|ERROR 50008: Access to past data is not bought for this period, or the period is outside the retention time.
+RES|read-consumer|2|sp_GetPremiseAggregates DAY|17.0|
+RES|read-consumer|2|sp_GetPremiseAggregates MONTH|15.5|
+RES|read-consumer|2|sp_GetHistoricalAccessQuote|3.7|
+RES|read-consumer|2|sp_GetPremiseEvents|4.6|
+RES|read-consumer|2|sp_ListMyNotifications|4.8|
+RES|read-consumer|2|sp_ListMyWorkOrders (consumer)|4.0|
+RES|read-consumer|2|sp_GetWorkOrderHistory (consumer)|4.5|
+RES|read-consumer|2|sp_GetMyBillsAndPayments|4.9|
+RES|read-consumer|2|sp_ListServiceTypes|4.0|
+RES|read-consumer|2|sp_ListGdprRequests (consumer)|4.7|
+RES|read-technician|2|sp_ListMyWorkOrders (technician)|4.0|
+RES|read-technician|2|sp_GetWorkOrderHistory (technician)|4.4|
+RES|read-technician|2|sp_GetMyAvailability|4.4|
+RES|read-technician|2|sp_ListMyDocuments|4.8|
+RES|read-technician|2|sp_GetMeter (technician)|4.5|
+RES|read-staff|2|sp_ListOrganizations|3.3|
+RES|read-staff|2|sp_GetAuditLog page 1|4.0|
+RES|read-staff|2|sp_GetAuditLog page 5|6.6|
+RES|read-staff|2|sp_ReportSystemStatistics|55.8|
+RES|read-staff|2|sp_ListReferenceCatalog meter-types|3.7|
+RES|read-staff|2|sp_ListReferenceCatalog service-types|15.2|
+RES|read-staff|2|sp_ListReferenceCatalog obis|3.6|
+RES|read-staff|2|sp_ListReferenceCatalog tariffs|3.4|
+RES|read-staff|2|sp_ListGdprRequests (officer)|6.0|
+RES|read-staff|2|sp_ListMeters (officer)|4.0|
+RES|read-staff|2|sp_GetMeter (officer)|5.0|
+RES|read-staff|2|sp_ListPendingTechnicians|3.9|
+RES|read-staff|2|sp_GetTechnicianReview|4.6|
+RES|read-staff|2|sp_ListWorkOrders|5.1|
+RES|read-staff|2|sp_FindAvailableTechnicians|4.1|
+RES|read-staff|2|sp_ListCommands|4.1|
+RES|read-staff|2|sp_ListUsers (SQL only)|4.2|
+RES|read-dso|2|sp_ListSuspectReadings|3.9|
+RES|read-dso|2|sp_GetEvents|5.0|
+RES|read-dso|2|sp_ReportVoltageEvents root|57.9|
+RES|read-dso|2|sp_ReportPhaseUnbalance root|58.7|
+RES|read-dso|2|sp_ReportTechnicalLosses tx15|18.9|
+RES|read-tso|2|sp_GetGridOverview|6.6|
+RES|read-tso|2|sp_GetTransformerTree|49.3|
+RES|read-tso|2|sp_GetTransformerState|6.5|
+RES|read-tso|2|sp_FindGeofenceForPoint|10.5|
+RES|read-tso|2|sp_ListMeters (map)|4.4|
+RES|read-market|2|sp_GetPortfolioSummary supplier|6.0|
+RES|read-market|2|sp_GetPortfolioSummary aggregator|6.0|
+RES|read-market|2|sp_GetDayAheadAggregates level 1|56.0|
+RES|read-market|2|sp_GetDayAheadAggregates level 2|52.8|
+RES|read-market|2|sp_GetDayAheadAggregates level 3|54.0|
+RES|read-market|2|sp_GetIntradayProvisional|45.0|
+RES|read-market|2|sp_ListSupplierBills|5.1|
+RES|read-consumer|2|sp_GetMyBillsAndPayments (consumer2: bought access)|5.5|
+RES|read-consumer|2|sp_GetPremiseEvents p4 (consumer2)|4.0|
+RES|read-dso|2|sp_GetEvents CRITICAL|3.8|
+RES|read-staff|2|sp_ListWorkOrders district ?e???s?a|4.0|
+RES|read-staff|2|sp_GetMeter (officer, meter 11 ????a?a)|5.4|
+RES|read-staff|2|sp_ListMeters district ?eµes??|4.0|
+RES|read-consumer|3|sp_GetMyProfile 12|4.0|
+RES|read-consumer|3|sp_ListMyPremises 12|4.6|
+RES|read-consumer|3|sp_ListSuppliers|4.0|
+RES|read-consumer|3|sp_GetPremiseReadings p3 2 days|13.0|
+RES|read-consumer|3|sp_GetPremiseReadings p3 31 days|22.0|
+RES|read-consumer|3|sp_GetPremiseReadings p1 not bought (50008)|5.0|ERROR 50008: Access to past data is not bought for this period, or the period is outside the retention time.
+RES|read-consumer|3|sp_GetPremiseAggregates DAY|16.9|
+RES|read-consumer|3|sp_GetPremiseAggregates MONTH|17.0|
+RES|read-consumer|3|sp_GetHistoricalAccessQuote|3.9|
+RES|read-consumer|3|sp_GetPremiseEvents|5.0|
+RES|read-consumer|3|sp_ListMyNotifications|4.5|
+RES|read-consumer|3|sp_ListMyWorkOrders (consumer)|3.0|
+RES|read-consumer|3|sp_GetWorkOrderHistory (consumer)|4.0|
+RES|read-consumer|3|sp_GetMyBillsAndPayments|5.0|
+RES|read-consumer|3|sp_ListServiceTypes|3.7|
+RES|read-consumer|3|sp_ListGdprRequests (consumer)|5.0|
+RES|read-technician|3|sp_ListMyWorkOrders (technician)|3.4|
+RES|read-technician|3|sp_GetWorkOrderHistory (technician)|4.6|
+RES|read-technician|3|sp_GetMyAvailability|4.1|
+RES|read-technician|3|sp_ListMyDocuments|4.8|
+RES|read-technician|3|sp_GetMeter (technician)|5.1|
+RES|read-staff|3|sp_ListOrganizations|4.0|
+RES|read-staff|3|sp_GetAuditLog page 1|4.5|
+RES|read-staff|3|sp_GetAuditLog page 5|5.0|
+RES|read-staff|3|sp_ReportSystemStatistics|49.3|
+RES|read-staff|3|sp_ListReferenceCatalog meter-types|3.7|
+RES|read-staff|3|sp_ListReferenceCatalog service-types|3.9|
+RES|read-staff|3|sp_ListReferenceCatalog obis|2.6|
+RES|read-staff|3|sp_ListReferenceCatalog tariffs|3.4|
+RES|read-staff|3|sp_ListGdprRequests (officer)|6.3|
+RES|read-staff|3|sp_ListMeters (officer)|3.0|
+RES|read-staff|3|sp_GetMeter (officer)|5.0|
+RES|read-staff|3|sp_ListPendingTechnicians|3.0|
+RES|read-staff|3|sp_GetTechnicianReview|4.9|
+RES|read-staff|3|sp_ListWorkOrders|5.0|
+RES|read-staff|3|sp_FindAvailableTechnicians|4.0|
+RES|read-staff|3|sp_ListCommands|3.7|
+RES|read-staff|3|sp_ListUsers (SQL only)|3.6|
+RES|read-dso|3|sp_ListSuspectReadings|3.5|
+RES|read-dso|3|sp_GetEvents|4.8|
+RES|read-dso|3|sp_ReportVoltageEvents root|56.0|
+RES|read-dso|3|sp_ReportPhaseUnbalance root|60.0|
+RES|read-dso|3|sp_ReportTechnicalLosses tx15|18.0|
+RES|read-tso|3|sp_GetGridOverview|7.7|
+RES|read-tso|3|sp_GetTransformerTree|46.1|
+RES|read-tso|3|sp_GetTransformerState|5.7|
+RES|read-tso|3|sp_FindGeofenceForPoint|8.7|
+RES|read-tso|3|sp_ListMeters (map)|4.0|
+RES|read-market|3|sp_GetPortfolioSummary supplier|5.8|
+RES|read-market|3|sp_GetPortfolioSummary aggregator|5.0|
+RES|read-market|3|sp_GetDayAheadAggregates level 1|51.1|
+RES|read-market|3|sp_GetDayAheadAggregates level 2|49.6|
+RES|read-market|3|sp_GetDayAheadAggregates level 3|54.4|
+RES|read-market|3|sp_GetIntradayProvisional|50.6|
+RES|read-market|3|sp_ListSupplierBills|4.8|
+RES|read-consumer|3|sp_GetMyBillsAndPayments (consumer2: bought access)|4.8|
+RES|read-consumer|3|sp_GetPremiseEvents p4 (consumer2)|3.7|
+RES|read-dso|3|sp_GetEvents CRITICAL|4.5|
+RES|read-staff|3|sp_ListWorkOrders district ?e???s?a|5.4|
+RES|read-staff|3|sp_GetMeter (officer, meter 11 ????a?a)|3.4|
+RES|read-staff|3|sp_ListMeters district ?eµes??|4.1|
+# end 2026-12-01T12:35:58Z

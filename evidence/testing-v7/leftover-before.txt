@@ -1,0 +1,26 @@
+what|n
+----|-
+users perf.%|0
+premises Perf%|0
+org Perf Supply Ltd|0
+meters SN-PERF%|0
+transformer TX-L2 Perf|0
+service PERF_SERVICE|0
+obis 99.8.8|0
+meter type PERF-1P|0
+tariff Perf tariff|0
+work orders perf:%|0
+notify ?st???µ?a (perf)|0
+events perf:%|0
+readings 2026-11-26|0
+gdpr for meter 4|0
+payments on bill 3|0
+bills cancelled|0
+commands perf|0
+postal area 2001|0
+
+name|used_mb
+----|-------
+ichara09_Data|20.56
+ichara09_Log|1.38
+
