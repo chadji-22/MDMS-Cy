@@ -1,7 +1,39 @@
-# Failed tests: run on the department servers, 27/11/2026
+# Failed tests: runs on the department servers (27/11/2026 – 1/12/2026)
 
 Where: `https://students.cs.ucy.ac.cy/~chadji22/mdms/` with the database `chadji22` on `mssql.cs.ucy.ac.cy\SQL2025`.
-Full results of the run: `evidence/S-chadji22/README.md`.
+Full results of the 27/11 run: `evidence/S-chadji22/README.md`.
+
+## Latest: the 3NF schema (v7), 1/12, 12:27–12:52 UTC: **no defect found**
+
+`chadji22` rebuilt with the v7 `build_all.sql` of `testing` (`d065638`): 31 tables, 8 views, 10 functions, 24 triggers,
+119 procedures, 16 indexes. Query Store was switched off and cleared first: it held 8 of the 27 MB the database may use
+(the data file then had 16.9 MB used). The web application was not changed (`sources/` is the same since `060e628`).
+
+| Test | Result |
+|---|---|
+| `tests.sql` | **99 / 99** |
+| `select.sql` | 0 errors, 20 / 20 use cases |
+| telemetry (`sql/test_telemetry_ingest`, `_storage`, `test_vee_range`, `_delta`) | 4 + 8 + 5 + 9 = 26 / 26 |
+| `sql/test_vee_edit.sql`, `sql/test_vee_spike_preview.sql` | PASS, PASS |
+| `smoke.sh` | 24 / 24 |
+| `connect.sh` | 23 / 23 |
+| `consumer_pages.sh` (WRITE=1) | 61 / 63, the 2 failures are date-dependent tests (below) |
+| `market_dso_tso.sh` (WRITE=1) | 160 / 160 |
+| `accounts.sh` (WRITE=1; consumer name without `<script>`, which this server blocks) | 50 / 50 |
+| `crawl_links.py` | 162 pages, 2,752 URLs, no problems |
+| K-01..K-15 (48 checks; rerun at 12:48 UTC, see below) | **48 / 48** |
+
+| Failed check | Why | Defect? |
+|---|---|---|
+| consumer: "window longer than 31 days: 50004 message" | the test asks for the first day of last month to today. On 1/12 that is 1/11–1/12, **30 days**, so the length rule does not apply (the application answers that the past month is not bought, which is right). A window of 61 days (1/10–1/12) is refused with "at most 31 days", checked on the live site | no: the test needs a window that is longer than 31 days on every date |
+| consumer: "W7a buy last month for premise 11 (retention 1 month): refused" | on 1/12 last month is November, which a 1-month retention still keeps, so the purchase is allowed (`HISTORICAL_ACCESS` row for meter 11, 1/11–30/11). On 27/11 last month was October and was refused | no: the test assumes last month is older than one month |
+| K-05 Intraday, K-08/K-09 (5 checks in the first K run) | the test script, not the application: it used the demo meter's old id (14; `DEMO-NET-001` is 15 after this build) and an Intraday window on 31/10, but the rebuilt demo data runs from 20/11 to the build date. Fixed in the script (id looked up by network id, Intraday on yesterday) and rerun: 48 / 48 | no |
+
+Accounts used by K-01, K-02 and K-14 (`k01-v7@example.cy`, `k02-v7@mdms.cy`, `k14-v7@example.cy`) were created with
+`sp_RegisterConsumer` / `sp_RegisterTechnician` directly, because the site allows 3 registrations per hour and blocks
+`<script>` in a request; registration through the site is covered by `accounts.sh`. Left in `chadji22` by the run: these
+accounts, the `accounts.sh` users, 96 PENDING readings of `DEMO-NET-001` on 2026-11-20 (first K run) and 96 final ones on
+2026-11-21, one APPROVED (not dispatched) DISCONNECT command.
 
 ## `accounts.sh` after the redeploy: 28/11, 11:49 UTC: **0 failed** (31 / 31, consumer half)
 
