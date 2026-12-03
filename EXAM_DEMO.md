@@ -9,9 +9,10 @@ Prepare once, before the exam, on the database the exam uses:
 sqlcmd -S "mssql.cs.ucy.ac.cy\SQL2025" -U <login> -d <database> -C -I -b -i sql/seed_exam_demo.sql
 ```
 
-All times are UTC. "Yesterday" and "today" refer to the day the seed script ran.
+All times are UTC. Both course databases (SQL2025 and 2022) were seeded on **3/12/2026**; the dates below are from that run.
+The state is valid until **24/12**, when the technicians' availability ends. The ids are the same on both servers.
 
-**Run the seed 1–2 days before the exam, and do not rehearse on the exam database.** Approving, confirming,
+**Do not rehearse on the exam database.** Approving, confirming,
 executing, replacing or running VEE uses a scenario up, and the seed will not recreate it. If that happens, or if the
 seed stops half way, the only way back is a full rebuild: `build_all.sql`, then `import.sql`, then the seed. Deleting the
 rows by hand is blocked by the no-delete triggers and the immutable aggregates.
@@ -34,13 +35,13 @@ Do not demo as `consumer9` (retention reduced) or `consumer10` (already forgotte
 
 ## Pending workflows
 
-### 1. Technician waiting for approval: `tech4@mdms.cy`
+### 1. Technician waiting for approval: `tech4@mdms.cy` (user 22)
 Log in as officer1 and open the technician review page. Approve the 3 documents (ID card, licence, training), then the technician.
 
-### 2. Meter waiting for confirmation: `SN-2026-0103` (network id `NET-0103`, consumer13, Larnaca)
+### 2. Meter waiting for confirmation: `SN-2026-0103` (meter 13) (network id `NET-0103`, consumer13, Larnaca)
 Show the failure log **first**, while the meter is still PENDING (see 4b). Then, as officer, open the meter review page, approve the 3 certificates and confirm the meter. It becomes ACTIVE and telemetry is accepted.
 
-### 3. Meter older than 1 year to replace: `SN-2025-0102` (consumer12, Limassol)
+### 3. Meter older than 1 year to replace: `SN-2025-0102` (meter 15, in service since 2025-10-03; work order 16)
 The meter has been in service for 14 months, with DAY/MONTH/YEAR aggregates and 14 monthly bills (13 paid). A REPLACEMENT work order is already ACCEPTED by tech2. The web app has no page for `sp_ReplaceMeter`, so run this part in SSMS:
 
 ```sql
@@ -63,9 +64,9 @@ WHERE m.premise_id = (SELECT premise_id FROM dbo.METER WHERE meter_id = @old)
 GROUP BY m.serial_number, m.status, a.period_type;
 ```
 
-### 4a. Raw batch with a gap and a spike, ready for VEE: meter `SN-2026-0006`, yesterday
+### 4a. Raw batch with a gap and a spike, ready for VEE: meter `SN-2026-0006` (id 6), day 2026-12-02
 - 94 packets were ingested, giving 188 readings (1.8.0 and 32.7.0) that are still PENDING. Slots 10:00 and 10:15 are missing (the gap). The 15:00 register is 25.4 kWh too high (the spike).
-- Log in as DSO or officer and open the VEE page. Use **First slot = yesterday 00:00** and **Last slot = yesterday 23:45**. The page defaults to *today*, so change both.
+- Log in as DSO or officer and open the VEE page. Use **First slot = 2026-12-02 00:00** and **Last slot = 2026-12-02 23:45**. The page defaults to *today*, so change both.
 - Expected result: 2 ESTIMATED (linear interpolation), 2 SUSPECT (SPIKE at 15:00, and NEGATIVE_DELTA at 15:15 because the register comes back down), the rest VALID.
 - Then, on the suspects page: the DSO edits the spike, and the officer accepts the 15:15 reading. On the finalize page, finalize the day and build the transformer aggregates. Finally the TSO refreshes the state of the tree on the TSO home page.
 
@@ -80,7 +81,7 @@ Meter not yet confirmed (the PENDING meter of step 2), stored as QUARANTINED wit
 ```
 Both stay in TELEMETRY_PACKET and raise an event (`tr_TELEMETRY_PACKET_failure_event`).
 
-### 5. GDPR right to be forgotten at final approval: consumer11 (`consumer11@example.cy`)
+### 5. GDPR right to be forgotten at final approval: request 3, consumer11 (`consumer11@example.cy`, readings of 2026-10-30/31)
 - officer1 already took the request to PRE_APPROVED.
 - The consumer has 15-min readings from the last 2 days of the month before last (older than 1 month), DAY and MONTH aggregates, a bill, and 2 payments.
 - Log in as **officer2** (two-person rule) and open the GDPR page. Move the request to APPROVED.

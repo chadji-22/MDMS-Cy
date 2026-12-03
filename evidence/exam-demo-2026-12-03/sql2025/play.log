@@ -1,0 +1,155 @@
+== 1 tech4 approval
+document_id approval_status
+----------- ---------------
+46 APPROVED
+
+document_id approval_status
+----------- ---------------
+47 APPROVED
+
+document_id approval_status
+----------- ---------------
+48 APPROVED
+
+user_id approval_status
+------- ---------------
+22 APPROVED
+
+== 4b packets
+packet_id match_status readings_inserted
+--------- ------------ -----------------
+2592 UNMATCHED 0
+
+packet_id match_status readings_inserted
+--------- ------------ -----------------
+2593 QUARANTINED 0
+
+== 2 confirm meter
+document_id approval_status
+----------- ---------------
+49 APPROVED
+
+document_id approval_status
+----------- ---------------
+50 APPROVED
+
+document_id approval_status
+----------- ---------------
+51 APPROVED
+
+meter_id status
+-------- ------
+13 ACTIVE
+
+work_order_id status
+------------- ------
+13 COMPLETED
+
+== 4a VEE
+meters_processed meters_failed readings_valid readings_suspect readings_estimated
+---------------- ------------- -------------- ---------------- ------------------
+1 0 186 2 2
+
+reading_timestamp status vee_rule delta_value
+----------------- ------ -------- -----------
+2026-11-29 12:30:00 ESTIMATED LINEAR_INTERPOLATION 0.2100
+2026-12-02 10:00:00 ESTIMATED LINEAR_INTERPOLATION 0.2200
+2026-12-02 10:15:00 ESTIMATED LINEAR_INTERPOLATION 0.2200
+2026-12-02 15:00:00 SUSPECT SPIKE 25.6000
+2026-12-02 15:15:00 SUSPECT NEGATIVE_DELTA -25.1800
+
+reading_id status value
+---------- ------ -----
+8564 EDITED 6090.7300
+
+reading_id status
+---------- ------
+8566 VALID
+
+day meter_id outcome reason
+--- -------- ------- ------
+2026-12-02 6 FINALIZED NULL
+
+day quarter_hour_rows day_rows month_rows year_rows
+--- ----------------- -------- ---------- ---------
+2026-12-02 384 4 0 0
+
+reference_15_min rows_written
+---------------- ------------
+2026-12-02 23:45:00 30
+
+== 3 replacement
+work_order_id status
+------------- ------
+16 IN_PROGRESS
+
+meter_id status replaced_meter_id
+-------- ------ -----------------
+16 PENDING 15
+
+document_id
+-----------
+58
+
+document_id
+-----------
+59
+
+document_id
+-----------
+60
+
+document_id approval_status
+----------- ---------------
+58 APPROVED
+
+document_id approval_status
+----------- ---------------
+59 APPROVED
+
+document_id approval_status
+----------- ---------------
+60 APPROVED
+
+meter_id status
+-------- ------
+16 ACTIVE
+
+work_order_id status
+------------- ------
+16 COMPLETED
+
+serial_number status period_type n
+------------- ------ ----------- -
+SN-2026-0202 ACTIVE NULL 0
+SN-2025-0102 REMOVED DAY 425
+SN-2025-0102 REMOVED MONTH 14
+SN-2025-0102 REMOVED YEAR 1
+
+Warning: Null value is eliminated by an aggregate or other SET operation.
+== 5 GDPR
+x email readings
+- ----- --------
+before consumer11@example.cy 384
+
+OK two-person rule: Permission denied: the final approval must come from a different officer than the pre-approval.
+gdpr_request_id status
+--------------- ------
+3 APPROVED
+
+gdpr_request_id status readings_deleted
+--------------- ------ ----------------
+3 EXECUTED 384
+
+x email readings aggs payments
+- ----- -------- ---- --------
+after forgotten_24@anon.invalid 0 3 2
+
+match_status  
+------------ -
+MATCHED 2589
+COMM_ERROR 1
+QUARANTINED 1
+UNMATCHED 2
+
+== done
