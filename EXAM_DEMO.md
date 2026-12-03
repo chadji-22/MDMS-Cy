@@ -11,6 +11,7 @@ sqlcmd -S "mssql.cs.ucy.ac.cy\SQL2025" -U <login> -d <database> -C -I -b -i sql/
 
 All times are UTC. Both course databases (SQL2025 and 2022) were seeded on **3/12/2026**; the dates below are from that run.
 The state is valid until **24/12**, when the technicians' availability ends. The ids are the same on both servers.
+If you seed **your own** database on another day, the ids stay the same but the dates move: use the dates the seed prints at the end (section 7), not the ones below.
 
 **Do not rehearse on the exam database.** Approving, confirming,
 executing, replacing or running VEE uses a scenario up, and the seed will not recreate it. If that happens, or if the
