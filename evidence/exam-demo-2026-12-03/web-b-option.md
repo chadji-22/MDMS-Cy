@@ -17,3 +17,11 @@ GDPR (staff/gdpr.php; new step "Execute request" for APPROVED requests, with a r
 - execute again -> 409; consumer11 login -> 401 (account anonymized)
 
 Local-only note: sources/var/meter-certificates/ did not exist in the checkout (gitignored); deploy/install.sh creates it on the server.
+
+Regression checks (same local setup):
+- `php -l` under PHP 8.0.30 (image mdms-php80, as the department server): the 3 files pass
+- `tests/audit_pages.php`: 123 procedure calls checked, 0 errors; none of the 15 review notes are in the changed files
+- `BASE_URL=http://127.0.0.1:8081 bash tests/run_all.sh` (read-only): smoke, consumer_pages (53), market_dso_tso (152) PASS;
+  crawl_links 154 pages, 2544 URLs, no problems
+- roles: replace-meter.php?id=16 -> tech1 400 (not their job), consumer 403, officer 403, anonymous 303 to login;
+  staff/gdpr.php -> tech1 403, consumer 403, officer 200
