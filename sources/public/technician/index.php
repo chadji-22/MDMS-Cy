@@ -115,6 +115,9 @@ try {
                     echo '<a href="' . View::base() . '/technician/meter-certificates.php?id=' . View::h($job['meter_id']) . '">Meter certificates</a>';
                 }
             }
+            if ($job['work_type'] === 'REPLACEMENT' && in_array($job['status'], ['ACCEPTED', 'IN_PROGRESS'], true)) {
+                echo '<a href="' . View::base() . '/technician/replace-meter.php?id=' . $jobId . '">Replace meter</a>';
+            }
 
             echo '</td></tr>';
         }

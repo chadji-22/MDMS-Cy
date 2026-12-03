@@ -35,7 +35,7 @@ GO
 /* 0. Space and prerequisites ------------------------------------------------- */
 SELECT name AS [file], CAST(size * 8 / 1024.0 AS DECIMAL(9,2)) AS size_mb,
        CAST(FILEPROPERTY(name, 'SpaceUsed') * 8 / 1024.0 AS DECIMAL(9,2)) AS used_mb,
-       CASE WHEN max_size < 0 THEN NULL ELSE CAST(max_size * 8 / 1024.0 AS DECIMAL(9,2)) END AS max_mb
+       CASE WHEN max_size < 0 THEN NULL ELSE CAST(CAST(max_size AS BIGINT) * 8 / 1024.0 AS DECIMAL(12,2)) END AS max_mb
 FROM sys.database_files;
 IF NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'officer2@mdms.cy')
    OR NOT EXISTS (SELECT 1 FROM [dbo].[METER] WHERE serial_number = 'SN-2026-0006')

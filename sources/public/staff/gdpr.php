@@ -42,6 +42,7 @@ $actions = match ($request['status'] ?? null) {
     'SUBMITTED' => ['UNDER_REVIEW' => 'Start review', 'REJECTED' => 'Reject'],
     'UNDER_REVIEW' => ['PRE_APPROVED' => 'Pre-approve', 'REJECTED' => 'Reject'],
     'PRE_APPROVED' => ['APPROVED' => 'Grant final approval', 'REJECTED' => 'Reject'],
+    'APPROVED' => ['EXECUTE' => 'Execute request'],
     default => [],
 };
 $detailUrl = $route . '?id=' . $id;
@@ -58,8 +59,17 @@ if ($isPost && $error === null) {
     }
 
     try {
-        Db::callAsActor('sp_AdvanceGdprRequest', [$id, $decision, Db::nv($comment === '' ? null : $comment, 500)]);
-        View::flash('ok', 'GDPR request updated to ' . $decision . '.');
+        if ($decision === 'EXECUTE') {
+            // [project.pdf §1.4 p.6-7] Algorithm F: anonymize / cut the detailed readings to 1 month, in one transaction
+            if (filter_input(INPUT_POST, 'confirm_execute') !== '1') {
+                View::fail(400, 'Confirmation required', 'Tick the confirmation box to execute the request.');
+            }
+            $result = Db::row('sp_ExecuteGdprRequest', [$id]);
+            View::flash('ok', 'GDPR request executed: ' . (int) ($result['readings_deleted'] ?? 0) . ' detailed readings deleted.');
+        } else {
+            Db::callAsActor('sp_AdvanceGdprRequest', [$id, $decision, Db::nv($comment === '' ? null : $comment, 500)]);
+            View::flash('ok', 'GDPR request updated to ' . $decision . '.');
+        }
         header('Location: ' . $detailUrl, true, 303);
         exit;
     } catch (DbError $exception) {
@@ -125,7 +135,15 @@ if ($id === null):
         <?php endif; ?>
         <form method="post" action="<?= View::h($detailUrl) ?>" class="card">
             <?= Csrf::field() ?>
-            <label>Comment <input name="comment" value="<?= View::h($comment) ?>" maxlength="500"></label>
+            <?php if ($request['status'] === 'APPROVED'): ?>
+                <p><?= $request['request_type'] === 'RIGHT_TO_BE_FORGOTTEN'
+                    ? 'Executing anonymizes the account (it can no longer log in) and deletes its detailed readings older than 1 month. Bills, payments and aggregates are kept.'
+                    : 'Executing sets the retention of the meter to 1 month and deletes its detailed readings older than that. Aggregates are kept.' ?>
+                    This cannot be undone.</p>
+                <label class="check"><input type="checkbox" name="confirm_execute" value="1" required> I confirm the execution</label>
+            <?php else: ?>
+                <label>Comment <input name="comment" value="<?= View::h($comment) ?>" maxlength="500"></label>
+            <?php endif; ?>
             <?php foreach ($actions as $value => $label): ?>
                 <button name="decision" value="<?= View::h($value) ?>"><?= View::h($label) ?></button>
             <?php endforeach; ?>

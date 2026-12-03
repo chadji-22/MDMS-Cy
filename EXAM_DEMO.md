@@ -42,26 +42,24 @@ Log in as officer1 and open the technician review page. Approve the 3 documents 
 Show the failure log **first**, while the meter is still PENDING (see 4b). Then, as officer, open the meter review page, approve the 3 certificates and confirm the meter. It becomes ACTIVE and telemetry is accepted.
 
 ### 3. Meter older than 1 year to replace: `SN-2025-0102` (meter 15, in service since 2025-10-03; work order 16)
-The meter has been in service for 14 months, with DAY/MONTH/YEAR aggregates and 14 monthly bills (13 paid). A REPLACEMENT work order is already ACCEPTED by tech2. The web app has no page for `sp_ReplaceMeter`, so run this part in SSMS:
+The meter has been in service for 14 months, with DAY/MONTH/YEAR aggregates and 14 monthly bills (13 paid). A REPLACEMENT job is already ACCEPTED by tech2.
+1. **tech2** → My Jobs → job 16 → **Replace meter**. The form shows the old meter, with its coordinates and type prefilled. Enter serial `SN-2026-0202`, network id `NET-0202`, firmware `FW-1.0.0`, then **Replace meter**. The old meter becomes REMOVED and the new one PENDING, and the page moves on to its certificates.
+2. **tech2** uploads the 3 certificates (calibration, CE, encryption; PDF files).
+3. **officer2** → meter review of the new meter → approve the 3 certificates → **Activate meter**.
+4. **tech2** → My Jobs → Start (if not started) → Complete job 16 with findings.
 
+The history is kept: the old meter's aggregates and bills stay on the premise. Show it with:
+```sql
+SELECT m.serial_number, m.status, a.period_type, COUNT(a.aggregate_id) AS aggregates
+FROM dbo.METER AS m LEFT JOIN dbo.AGGREGATE AS a ON a.meter_id = m.meter_id
+WHERE m.premise_id = (SELECT premise_id FROM dbo.METER WHERE serial_number = 'SN-2025-0102')
+GROUP BY m.serial_number, m.status, a.period_type;
+```
+SSMS fallback for step 1 (the same procedure the page calls):
 ```sql
 DECLARE @t2 INT  = (SELECT user_id FROM dbo.USER_ACCOUNT WHERE email = 'tech2@mdms.cy');
-DECLARE @old INT = (SELECT meter_id FROM dbo.METER WHERE serial_number = 'SN-2025-0102');
-DECLARE @wo INT  = (SELECT MAX(work_order_id) FROM dbo.WORK_ORDER WHERE meter_id = @old AND work_type = 'REPLACEMENT');
 DECLARE @type INT = (SELECT meter_type_id FROM dbo.METER_TYPE WHERE type_name = 'Single-Phase 1x60A');
-EXEC dbo.sp_StartWorkOrder @t2, @wo;
-EXEC dbo.sp_ReplaceMeter  @t2, @wo, @old, 'SN-2026-0202', 'NET-0202', 'FW-1.0.0', 'NB_IOT', 34.660, 33.020, @type, NULL;
-DECLARE @new INT = (SELECT meter_id FROM dbo.METER WHERE serial_number = 'SN-2026-0202');
-EXEC dbo.sp_AddMeterDocument @t2, @new, 'CALIBRATION_CERT', 'CAL-202', '2026-12-01', '2031-12-01', '/uploads/meters/cal_202.pdf';
-EXEC dbo.sp_AddMeterDocument @t2, @new, 'CE_DECLARATION',   'CE-202',  '2026-12-01', NULL,         '/uploads/meters/ce_202.pdf';
-EXEC dbo.sp_AddMeterDocument @t2, @new, 'ENCRYPTION_CERT',  'ENC-202', '2026-12-01', '2028-12-01', '/uploads/meters/enc_202.pdf';
--- officer2: meter review page -> approve the 3 certificates -> confirm; then:
--- EXEC dbo.sp_CompleteWorkOrder @t2, @wo, N'Ο μετρητής αντικαταστάθηκε.', NULL, NULL;
--- history kept: the old meter is REMOVED, its aggregates and bills stay on the premise
-SELECT m.serial_number, m.status, a.period_type, COUNT(*) AS aggregates
-FROM dbo.METER AS m LEFT JOIN dbo.AGGREGATE AS a ON a.meter_id = m.meter_id
-WHERE m.premise_id = (SELECT premise_id FROM dbo.METER WHERE meter_id = @old)
-GROUP BY m.serial_number, m.status, a.period_type;
+EXEC dbo.sp_ReplaceMeter @t2, 16, 15, 'SN-2026-0202', 'NET-0202', 'FW-1.0.0', 'NB_IOT', 34.660, 33.020, @type, NULL;
 ```
 
 ### 4a. Raw batch with a gap and a spike, ready for VEE: meter `SN-2026-0006` (id 6), day 2026-12-02
@@ -84,8 +82,9 @@ Both stay in TELEMETRY_PACKET and raise an event (`tr_TELEMETRY_PACKET_failure_e
 ### 5. GDPR right to be forgotten at final approval: request 3, consumer11 (`consumer11@example.cy`, readings of 2026-10-30/31)
 - officer1 already took the request to PRE_APPROVED.
 - The consumer has 15-min readings from the last 2 days of the month before last (older than 1 month), DAY and MONTH aggregates, a bill, and 2 payments.
-- Log in as **officer2** (two-person rule) and open the GDPR page. Move the request to APPROVED.
-- **Execution has no web page**, so run it in SSMS as officer2:
+- Log in as **officer2** (two-person rule), open the GDPR page → request 3 → **Grant final approval**. (If officer1 tries, the page refuses.)
+- Still as officer2, the request is now APPROVED: tick **I confirm the execution** → **Execute request**. The page reports how many readings were deleted.
+- SSMS fallback for the execution:
   ```sql
   DECLARE @o2 INT = (SELECT user_id FROM dbo.USER_ACCOUNT WHERE email = 'officer2@mdms.cy');
   DECLARE @g INT  = (SELECT TOP (1) gdpr_request_id FROM dbo.GDPR_REQUEST WHERE request_type = 'RIGHT_TO_BE_FORGOTTEN' AND status = 'APPROVED' ORDER BY gdpr_request_id DESC);
