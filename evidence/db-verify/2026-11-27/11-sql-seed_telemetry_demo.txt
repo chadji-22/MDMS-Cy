@@ -1,0 +1,66 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d mdms_verify -C -I -b -W -i seed_telemetry_demo.sql   (2026-11-27 13:51:18)
+user_id avail_date start_time
+------- ---------- ----------
+9 2026-11-29 08:00:00
+
+premise_id
+----------
+14
+
+work_order_id status
+------------- ------
+19 SUBMITTED
+
+work_order_id status
+------------- ------
+19 ASSIGNED
+
+work_order_id status
+------------- ------
+19 ACCEPTED
+
+work_order_id status
+------------- ------
+19 IN_PROGRESS
+
+meter_id status transformer_id
+-------- ------ --------------
+15 PENDING 18
+
+document_id
+-----------
+50
+
+document_id
+-----------
+51
+
+document_id
+-----------
+52
+
+document_id approval_status
+----------- ---------------
+50 APPROVED
+
+document_id approval_status
+----------- ---------------
+51 APPROVED
+
+document_id approval_status
+----------- ---------------
+52 APPROVED
+
+meter_id status
+-------- ------
+15 ACTIVE
+
+work_order_id status
+------------- ------
+19 COMPLETED
+
+meter_id serial_number network_id status activated_at transformer_id premise_id retention_months
+-------- ------------- ---------- ------ ------------ -------------- ---------- ----------------
+15 DEMO-SERIAL-001 DEMO-NET-001 ACTIVE 2026-11-27 11:51:19 18 14 36
+
+# exit=0

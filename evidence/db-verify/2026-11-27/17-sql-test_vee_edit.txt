@@ -1,0 +1,11 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d mdms_verify -C -I -b -W -i test_vee_edit.sql   (2026-11-27 13:51:26)
+meters_processed meters_failed readings_valid readings_suspect readings_estimated
+---------------- ------------- -------------- ---------------- ------------------
+1 0 0 1 0
+
+reading_id status value
+---------- ------ -----
+8099 EDITED 230.0000
+
+PASS: manual edit, original reading and audit entry verified.
+# exit=0

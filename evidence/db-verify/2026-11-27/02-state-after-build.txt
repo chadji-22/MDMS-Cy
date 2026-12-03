@@ -1,0 +1,45 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d mdms_verify -C -I -b -W -i C:/Users/ioann/AppData/Local/Temp/claude/01188d643f296ad0/8fca0fa6-3ac4-4b99-bca6-f3eecb0a337e/scratchpad/dbv/state.sql   (2026-11-27 13:50:47)
+tbl rows_
+--- -----
+AGGREGATE 4701
+AUDIT_LOG 364
+BILL 12
+DOCUMENT 45
+EVENT 4
+GDPR_REQUEST 2
+METER 12
+METER_READING 8063
+METER_TYPE 2
+NOTIFICATION 0
+OBIS_CODE 13
+ORGANIZATION 3
+PAYMENT 3
+PREMISE 12
+REMOTE_COMMAND 0
+ROLE 8
+SERVICE_TYPE 2
+TARIFF 2
+TECHNICIAN_AVAILABILITY 21
+TELEMETRY_PACKET 2305
+TRANSFORMER 15
+TRANSFORMER_CURRENT_STATE 30
+TRANSFORMER_READING 0
+USER_ACCOUNT 21
+WORK_ORDER 12
+
+data_used_mb log_used_mb
+------------ -----------
+16.8 4.0
+
+Warning: Null value is eliminated by an aggregate or other SET operation.
+status n
+------ -
+ESTIMATED 1
+EDITED 1
+VALID 8061
+
+invalid_modules
+---------------
+0
+
+# exit=0

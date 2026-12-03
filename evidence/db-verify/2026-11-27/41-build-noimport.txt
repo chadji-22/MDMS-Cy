@@ -1,0 +1,42 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d mdms_verify_bulk -C -I -b -W -i C:/Users/ioann/AppData/Local/Temp/claude/01188d643f296ad0/8fca0fa6-3ac4-4b99-bca6-f3eecb0a337e/scratchpad/dbv/build_noimport.sql   (2026-11-27 13:55:52)
+--- create.sql ---
+MDMS-Cy schema v6 (final) created.
+--- functions.sql ---
+functions.sql: 10 functions created.
+--- views.sql ---
+views.sql: 8 views created.
+--- procedures_00_internal.sql ---
+procedures_00_internal.sql: 8 internal helpers created.
+--- triggers.sql ---
+triggers.sql: TR01 - TR23 created (24 triggers; TR22 is one on BILL and one on PAYMENT).
+--- procedures_01_accounts.sql ---
+procedures_01_accounts.sql: 24 procedures created.
+--- procedures_02_consumer.sql ---
+procedures_02_consumer.sql: 15 procedures created.
+--- procedures_03_workorders.sql ---
+procedures_03_workorders.sql: 11 procedures created.
+--- procedures_04_meters.sql ---
+procedures_04_meters.sql: 8 procedures created.
+--- procedures_05_commands.sql ---
+procedures_05_commands.sql: 7 procedures created.
+--- procedures_06_telemetry.sql ---
+procedures_06_telemetry.sql: 10 procedures created.
+--- procedures_07_grid.sql ---
+procedures_07_grid.sql: 11 procedures created.
+--- procedures_08_billing.sql ---
+procedures_08_billing.sql: 8 procedures created.
+--- procedures_09_gdpr.sql ---
+procedures_09_gdpr.sql: 4 procedures created.
+--- procedures_10_market.sql ---
+procedures_10_market.sql: 3 procedures created.
+--- procedures_11_admin.sql ---
+procedures_11_admin.sql: 8 procedures created.
+--- procedures_12_generator.sql ---
+procedures_12_generator.sql: 1 procedure created.
+--- indexes.sql ---
+indexes.sql: indexes created.
+--- security.sql ---
+security.sql: role mdms_app configured.
+security.sql: user mdms_php (no login) is a member of mdms_app.
+security.sql: READ_COMMITTED_SNAPSHOT is ON.
+# exit=0

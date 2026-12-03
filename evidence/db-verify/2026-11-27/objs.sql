@@ -1,0 +1,1 @@
+SET NOCOUNT ON; SELECT name FROM sys.objects WHERE type IN ('P','FN','TF','IF') ORDER BY name;

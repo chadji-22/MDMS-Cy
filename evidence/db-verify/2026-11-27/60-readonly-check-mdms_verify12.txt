@@ -1,0 +1,150 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d mdms_verify12 -C -I -b -W -i C:/Users/ioann/AppData/Local/Temp/claude/01188d643f296ad0/8fca0fa6-3ac4-4b99-bca6-f3eecb0a337e/scratchpad/dbv/course_db_readonly_check.sql   (2026-11-27 13:57:08)
+server db tables_ views_ scalar_fn table_fn triggers_ procedures_ indexes_ module_fingerprint
+------ -- ------- ------ --------- -------- --------- ----------- -------- ------------------
+992b0ca1a74b mdms_verify12 25 8 8 2 24 118 15 229391377
+
+type name
+---- ----
+FN fn_ActiveTariff
+FN fn_BillPaid
+FN fn_CanViewReadings
+FN fn_DATE_ONLY
+FN fn_FindGeofence
+FN fn_Floor15
+FN fn_HashPassword
+FN fn_UserHasRole
+P  sp__AssertRole
+P  sp__EstimateGaps
+P  sp__Log
+P  sp__NewUser
+P  sp__PurgeMeter
+P  sp__SetActor
+P  sp__SumSubtree
+P  sp__WalkTransformerTree
+P  sp_AcceptSuspectReading
+P  sp_AcceptWorkOrder
+P  sp_AcknowledgeCommand
+P  sp_AddMeterDocument
+P  sp_AddPremise
+P  sp_AddTechnicianDocument
+P  sp_AdvanceGdprRequest
+P  sp_AssignWorkOrder
+P  sp_BootstrapAdmin
+P  sp_BuildTransformerAggregates
+P  sp_BuyHistoricalAccess
+P  sp_CancelBill
+P  sp_CancelWorkOrder
+P  sp_ChangePassword
+P  sp_ChangeSupplier
+P  sp_CheckConsumptionThresholds
+P  sp_CompleteWorkOrder
+P  sp_ConfirmMeter
+P  sp_CreateOrganization
+P  sp_CreateOrganizationUser
+P  sp_CreateStaffUser
+P  sp_CreateWorkOrder
+P  sp_DecideDocument
+P  sp_DecideRemoteCommand
+P  sp_DecideTechnician
+P  sp_DeclineWorkOrder
+P  sp_DeleteAvailability
+P  sp_DispatchCommands
+P  sp_EditReading
+P  sp_ExecuteGdprRequest
+P  sp_FinalizeReadings
+P  sp_FindAvailableTechnicians
+P  sp_FindGeofenceForPoint
+P  sp_GenerateSyntheticData
+P  sp_GetAuditLog
+P  sp_GetDayAheadAggregates
+P  sp_GetEvents
+P  sp_GetGridOverview
+P  sp_GetHistoricalAccessQuote
+P  sp_GetIntradayProvisional
+P  sp_GetMeter
+P  sp_GetMyAvailability
+P  sp_GetMyBillsAndPayments
+P  sp_GetMyProfile
+P  sp_GetPortfolioSummary
+P  sp_GetPremiseAggregates
+P  sp_GetPremiseEvents
+P  sp_GetPremiseReadings
+P  sp_GetTechnicianReview
+P  sp_GetTransformerState
+P  sp_GetTransformerTree
+P  sp_GetWorkOrderHistory
+P  sp_IngestTelemetryBatch
+P  sp_IngestTelemetryPacket
+P  sp_InstallMeter
+P  sp_IssueMonthlyBills
+P  sp_ListCommands
+P  sp_ListGdprRequests
+P  sp_ListMeters
+P  sp_ListMyDocuments
+P  sp_ListMyNotifications
+P  sp_ListMyPremises
+P  sp_ListMyWorkOrders
+P  sp_ListOrganizations
+P  sp_ListPendingTechnicians
+P  sp_ListReferenceCatalog
+P  sp_ListServiceTypes
+P  sp_ListSupplierBills
+P  sp_ListSuppliers
+P  sp_ListSuspectReadings
+P  sp_ListUsers
+P  sp_ListWorkOrders
+P  sp_Login
+P  sp_MarkOverdueBills
+P  sp_PayBill
+P  sp_PayServiceFee
+P  sp_PurgeExpiredReadings
+P  sp_RaiseTamperEvent
+P  sp_RecordTransformerReading
+P  sp_RefreshTransformerAncestors
+P  sp_RefreshTransformerState
+P  sp_RegisterConsumer
+P  sp_RegisterTechnician
+P  sp_ReplaceMeter
+P  sp_ReportPhaseUnbalance
+P  sp_ReportSystemStatistics
+P  sp_ReportTechnicalLosses
+P  sp_ReportVoltageEvents
+P  sp_RequestRemoteCommand
+P  sp_ResubmitDocument
+P  sp_ResubmitTechnician
+P  sp_RunVEE
+P  sp_SetAvailability
+P  sp_SetMeterStatus
+P  sp_SetPremiseAggregator
+P  sp_SetPremiseThreshold
+P  sp_SetUserActive
+P  sp_ShedTransformerLoad
+P  sp_SimulateCommandAcknowledgment
+P  sp_StartWorkOrder
+P  sp_SubmitGdprRequest
+P  sp_SubmitServiceRequest
+P  sp_UpdateMeterTechnicalData
+P  sp_UpdateMyProfile
+P  sp_UpdatePremise
+P  sp_UpsertMeterType
+P  sp_UpsertObisCode
+P  sp_UpsertServiceType
+P  sp_UpsertTariff
+P  sp_UpsertTransformer
+TF fn_TransformerAncestors
+TF fn_TransformerSubtree
+
+users readings audit_rows notifications
+----- -------- ---------- -------------
+21 8063 364 0
+
+name type_desc used_mb max_mb
+---- --------- ------- ------
+mdms_verify12 ROWS 18.1 27
+mdms_verify12_log LOG 2.1 12
+
+name recovery_model_desc is_read_committed_snapshot_on
+---- ------------------- -----------------------------
+mdms_verify12 SIMPLE 1
+
+# exit=0

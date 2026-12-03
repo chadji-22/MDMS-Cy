@@ -1,0 +1,39 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d mdms_verify_bulk -C -I -b -W -i C:/Users/ioann/AppData/Local/Temp/claude/01188d643f296ad0/8fca0fa6-3ac4-4b99-bca6-f3eecb0a337e/scratchpad/dbv/snap.sql   (2026-11-27 13:56:13)
+k name n
+- ---- -
+agg DAY/1 78
+agg MONTH/1 15
+agg QUARTER_HOUR/1 4608
+agg_sum value 7401600
+packet COMM_ERROR 1
+packet MATCHED 2303
+packet UNMATCHED 1
+reading EDITED 1
+reading ESTIMATED 1
+reading VALID 8061
+rows AGGREGATE 4701
+rows BILL 12
+rows DOCUMENT 45
+rows EVENT 4
+rows GDPR_REQUEST 2
+rows METER 12
+rows METER_READING 8063
+rows METER_TYPE 2
+rows NOTIFICATION 0
+rows OBIS_CODE 13
+rows ORGANIZATION 3
+rows PAYMENT 3
+rows PREMISE 12
+rows REMOTE_COMMAND 0
+rows ROLE 8
+rows SERVICE_TYPE 2
+rows TARIFF 2
+rows TECHNICIAN_AVAILABILITY 21
+rows TELEMETRY_PACKET 2305
+rows TRANSFORMER 15
+rows TRANSFORMER_CURRENT_STATE 30
+rows TRANSFORMER_READING 0
+rows USER_ACCOUNT 21
+rows WORK_ORDER 12
+
+# exit=0

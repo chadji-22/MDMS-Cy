@@ -1,2 +1,13 @@
 __pycache__/
 *.pyc
+
+# Local copies of the report documents: the shared, final versions live in OneDrive (decision of 3/12/2026)
+/10_*.docx
+/10_*.pdf
+/docx/10_*_from_md.*
+/docx/*.local-*
+/docx/src/10_technical_document.md
+/docx/src/10_user_manual.md
+/docx/src/epl499_style.py
+/docx/src/img/MDMS_Cy_ERD_v7_tidy_rot.png
+/Claude outputs/

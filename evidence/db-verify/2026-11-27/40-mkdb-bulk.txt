@@ -1,0 +1,13 @@
+# sqlcmd -S 127.0.0.1,11433 -U sa -d master -C -I -b -W -v DBN=mdms_verify_bulk LOGMB=20 -i C:/Users/ioann/AppData/Local/Temp/claude/01188d643f296ad0/8fca0fa6-3ac4-4b99-bca6-f3eecb0a337e/scratchpad/dbv/mkdb.sql   (2026-11-27 13:55:50)
+name type_desc size_mb max_mb
+---- --------- ------- ------
+mdms_verify_bulk ROWS 8 27
+mdms_verify_bulk_log LOG 8 20
+
+(2 rows affected)
+name recovery_model_desc is_read_committed_snapshot_on compatibility_level
+---- ------------------- ----------------------------- -------------------
+mdms_verify_bulk SIMPLE 1 160
+
+(1 row affected)
+# exit=0
