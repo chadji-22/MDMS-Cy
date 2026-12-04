@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   perf.sql  -  Build Spec §14 and §10
+   perf.sql
    [project.pdf §IV p.12: 95 % of the OLTP queries under 2 seconds for 10,000 requests;
     at least one measured before / after case for an index]
 
@@ -9,7 +9,7 @@
              10 % sp_IngestTelemetryPacket        10 % sp_GetTransformerState     5 % sp_GetDayAheadAggregates
              10 % sp_Login                         5 % sp_ListSupplierBills       5 % sp_PayBill
               5 % sp_SubmitServiceRequest
-           (C2, 22/11/2026: login, bills, payment and service request added. The consumer's own bill list,
+           (Login, bills, payment and service request are included. The consumer's own bill list,
             sp_GetMyBillsAndPayments, returns two result sets of different shapes, which INSERT ... EXEC cannot catch,
             so the bill list is timed with sp_ListSupplierBills.)
            Every call that writes (login writes LOGIN_OK, ingest, pay, submit) runs inside a transaction that is
@@ -277,7 +277,7 @@ GO
 
 /* ===========================================================================
    PART 3  -  IX1 before / after   [project.pdf §IV p.12: "at least one case"]
-   Query A = the leaf query of Algorithm E (every meter at one slot).
+   Query A = the leaf query of the tree refresh (sp_RefreshTransformerState) (every meter at one slot).
    Query B = the core of sp_GetIntradayProvisional (every meter over 6 hours).
    The messages show logical reads and CPU / elapsed time (SET STATISTICS IO, TIME);
    in SSMS switch on "Include Actual Execution Plan" (Ctrl+M) to see the scan become a seek.

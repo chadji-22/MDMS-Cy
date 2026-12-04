@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// B4 · JSON of /market/intraday.php (same filters, same rules; every row is provisional)
+// JSON of /market/intraday.php (same filters, same rules; every row is provisional)
 require __DIR__ . '/../../../src/bootstrap.php';
 require __DIR__ . '/../../../areas/market/lib.php';
 

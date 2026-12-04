@@ -1,6 +1,6 @@
 <?php
 /**
- * B8 · TSO · Add or change a transformer and its geofence
+ * TSO · Add or change a transformer and its geofence
  * [project.pdf §4.1 p.9]   sp_UpsertTransformer (the values shown come from sp_GetTransformerTree)
  */
 declare(strict_types=1);

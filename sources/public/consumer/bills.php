@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · Bills and payments
+ * Consumer · Bills and payments
  * [project.pdf §1.3 p.6: the consumer sees the history of charges and payments; a payment keeps the link between
  *  consumer, supplier, bill and any MDMS-Cy service fee; dynamic pricing is not required]
  * Procedures: sp_GetMyBillsAndPayments (two result sets), sp_PayBill, sp_ListServiceTypes, sp_PayServiceFee.

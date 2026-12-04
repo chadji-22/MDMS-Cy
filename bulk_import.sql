@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   bulk_import.sql  -  Build Spec §12: reload of the .dat files   [project.pdf §V p.14]
+   bulk_import.sql  -  reload of the .dat files   [project.pdf §V p.14]
 
    EXPORT (once, from a database that holds the data; bcp is part of the Microsoft "mssql-tools"):
        for each table T of the list below, in a terminal:
@@ -16,7 +16,7 @@
    the files hold data that already passed them, and the audit rows are loaded from AUDIT_LOG.dat itself.
    CHECK and FOREIGN KEY constraints ARE checked (CHECK_CONSTRAINTS).
 
-   [AR: the only dynamic SQL of the project (rule R6). BULK INSERT does not take a variable for the file,
+   [the only dynamic SQL of the project. BULK INSERT does not take a variable for the file,
         so the statement is built here; the table names come from a fixed list in this script, never from
         input, the folder is validated (no quote, no semicolon, no comment marks) and the name is passed
         through QUOTENAME.]
@@ -37,7 +37,7 @@ IF EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT])
 DECLARE @separator NCHAR(1) = CASE WHEN LEFT(@path, 1) = N'/' THEN N'/' ELSE N'\' END;
 IF RIGHT(@path, 1) <> @separator SET @path += @separator;
 
--- foreign-key order (31 tables, schema v7); ROLE, DISTRICT, OBIS_CODE, EVENT_TYPE and SERVICE_TYPE already hold
+-- foreign-key order (31 tables); ROLE, DISTRICT, OBIS_CODE, EVENT_TYPE and SERVICE_TYPE already hold
 -- the reference rows of create.sql
 DECLARE @tables TABLE (seq INT IDENTITY(1,1), name SYSNAME, has_reference_rows BIT);
 INSERT INTO @tables (name, has_reference_rows) VALUES

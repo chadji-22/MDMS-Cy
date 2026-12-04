@@ -1,12 +1,12 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_02_consumer.sql  -  Build Spec §9.2: premises and consumption
+   procedures_02_consumer.sql  -  premises and consumption
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf §1.1 p.5: a consumer registers one or more premises; UC-01]
+-- [project.pdf §1.1 p.5: a consumer registers one or more premises]
 CREATE OR ALTER PROCEDURE [dbo].[sp_AddPremise]
     @actor_user_id   INT,
     @address         NVARCHAR(250),
@@ -32,7 +32,7 @@ BEGIN
         THROW 50004, 'Invalid input: the coordinates are not valid.', 1;
     IF @usage_type IS NULL OR @usage_type NOT IN ('RESIDENTIAL', 'COMMERCIAL', 'INDUSTRIAL', 'AGRICULTURAL')
         THROW 50004, 'Invalid input: unknown usage type.', 1;
-    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- v7: DISTRICT table
+    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- DISTRICT table
         THROW 50004, 'Invalid input: the district must be one of the 6 districts.', 1;
     IF @postal_code IS NULL OR @postal_code NOT LIKE '[0-9][0-9][0-9][0-9]'
         THROW 50004, 'Invalid input: the postal code needs 4 digits.', 1;
@@ -45,7 +45,7 @@ BEGIN
     DECLARE @new_id INT;
     BEGIN TRY
         BEGIN TRANSACTION;
-        -- v7 (3NF): district / municipality / parish are stored once, on the postal area (50004 if it contradicts it)
+        -- 3NF: district / municipality / parish are stored once, on the postal area (50004 if it contradicts it)
         EXEC [dbo].[sp__UsePostalArea] @district, @municipality, @parish, @postal_code;
         INSERT INTO [dbo].[PREMISE] (address, latitude, longitude, usage_type, postal_code, prosumer_scheme,
                                      user_id, supplier_org_id)
@@ -94,7 +94,7 @@ BEGIN
         THROW 50004, 'Invalid input: the coordinates are not valid.', 1;
     IF @usage_type IS NULL OR @usage_type NOT IN ('RESIDENTIAL', 'COMMERCIAL', 'INDUSTRIAL', 'AGRICULTURAL')
         THROW 50004, 'Invalid input: unknown usage type.', 1;
-    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- v7: DISTRICT table
+    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- DISTRICT table
         THROW 50004, 'Invalid input: the district must be one of the 6 districts.', 1;
     IF @postal_code IS NULL OR @postal_code NOT LIKE '[0-9][0-9][0-9][0-9]'
         THROW 50004, 'Invalid input: the postal code needs 4 digits.', 1;
@@ -106,7 +106,7 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
-        -- v7 (3NF): the area belongs to the postal code (50004 if the code is known with another area)
+        -- 3NF: the area belongs to the postal code (50004 if the code is known with another area)
         EXEC [dbo].[sp__UsePostalArea] @district, @municipality, @parish, @postal_code;
         UPDATE [dbo].[PREMISE]
            SET address = @address, latitude = @latitude, longitude = @longitude, usage_type = @usage_type,
@@ -194,7 +194,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.2 p.6: the consumer sets a consumption threshold; UC-04] NULL switches it off
+-- [project.pdf §1.2 p.6: the consumer sets a consumption threshold] NULL switches it off
 CREATE OR ALTER PROCEDURE [dbo].[sp_SetPremiseThreshold]
     @actor_user_id         INT,
     @premise_id            INT,
@@ -246,10 +246,10 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.2 p.5-6: the 15-minute series of a premise; UC-02]
+-- [project.pdf §1.2 p.5-6: the 15-minute series of a premise]
 -- Consumer: own premise, current month free, older days only if bought, never beyond retention (50008).
 -- DSO and officer: any premise. Replaced meters are included, so the history of the premise survives.
--- [AR: at most 31 days per call, for the response time]
+-- [at most 31 days per call, for the response time]
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetPremiseReadings]
     @actor_user_id INT,
     @premise_id    INT,
@@ -293,7 +293,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.2 p.6: totals per day, month and year; UC-03]
+-- [project.pdf §1.2 p.6: totals per day, month and year]
 -- Final aggregates only. The same access rule as the readings: an aggregate does not change who may see what.
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetPremiseAggregates]
     @actor_user_id INT,
@@ -342,7 +342,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.2 p.5: the consumer is told about undervoltage / overvoltage; §1.2 p.6 thresholds; UC-02]
+-- [project.pdf §1.2 p.5: the consumer is told about undervoltage / overvoltage; §1.2 p.6 thresholds]
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetPremiseEvents]
     @actor_user_id INT,
     @premise_id    INT,
@@ -361,7 +361,7 @@ BEGIN
     SELECT e.event_id, e.event_timestamp, e.event_type, et.severity, e.description, e.meter_id
     FROM [dbo].[METER] AS m
     JOIN [dbo].[EVENT] AS e ON e.meter_id = m.meter_id
-    JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type          -- v7: severity per event type
+    JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type          -- severity per event type
     WHERE m.premise_id = @premise_id
       AND e.event_type IN ('VOLTAGE_SAG', 'VOLTAGE_SWELL', 'THRESHOLD_EXCEEDED')
       AND (@from IS NULL OR e.event_timestamp >= @from)
@@ -406,7 +406,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.2 p.6: the consumer buys access to earlier months; UC-03]
+-- [project.pdf §1.2 p.6: the consumer buys access to earlier months]
 -- The period must be before the current month and inside the retention time (50008).
 CREATE OR ALTER PROCEDURE [dbo].[sp_BuyHistoricalAccess]
     @actor_user_id         INT,
@@ -453,7 +453,7 @@ BEGIN
         INSERT INTO [dbo].[PAYMENT] (amount, method, status, transaction_reference, user_id, service_type_id)
         VALUES (@amount, @method, 'COMPLETED', @transaction_reference, @actor_user_id, @service_id);
         SET @new_id = SCOPE_IDENTITY();
-        -- v7: what was bought (meter and period) is its own row, 1:1 with the payment
+        -- what was bought (meter and period) is its own row, 1:1 with the payment
         INSERT INTO [dbo].[HISTORICAL_ACCESS] (payment_id, meter_id, access_from, access_to)
         VALUES (@new_id, @meter_id, @access_from, @access_to);
         EXEC [dbo].[sp__Log] 'PAYMENT', 'PAYMENT', @new_id, NULL, 'COMPLETED', N'historical access';
@@ -468,7 +468,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.2 p.6: alert when the consumption passes the threshold; UC-04]
+-- [project.pdf §1.2 p.6: alert when the consumption passes the threshold]
 -- Job. Complements TR21 for days that are not finalized yet: month-to-date = final DAY aggregates
 -- plus the non-final (not SUSPECT) readings of the month. One event per meter per month.
 -- Cursor over the premises that have a threshold (one short transaction each).
@@ -543,7 +543,7 @@ END;
 GO
 
 /* ---------------------------------------------------------------------------
-   Look-ups for the consumer screens (added 22/11/2026, task B3).
+   Look-ups for the consumer screens.
    The web application runs as mdms_php, which may only EXECUTE procedures (security.sql), so the ids that
    sp_PayServiceFee and sp_AddPremise / sp_ChangeSupplier take must come from a procedure too.
    Read-only, no personal data.
@@ -581,7 +581,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.2 p.6: the consumer is notified by email or SMS]   (added 22/11/2026, task B11)
+-- [project.pdf §1.2 p.6: the consumer is notified by email or SMS]
 -- The notifications recorded by TR23 for the actor, newest first; optionally for one premise.
 -- status SIMULATED = no mail / SMS gateway is connected; nothing was really sent.
 CREATE OR ALTER PROCEDURE [dbo].[sp_ListMyNotifications]

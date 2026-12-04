@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// B4 · JSON of /market/day-ahead.php (same filters, same rules)
+// JSON of /market/day-ahead.php (same filters, same rules)
 require __DIR__ . '/../../../src/bootstrap.php';
 require __DIR__ . '/../../../areas/market/lib.php';
 

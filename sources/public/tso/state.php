@@ -1,7 +1,7 @@
 <?php
 /**
- * B8 · TSO / DSO · Current state and load of the transformers
- * [project.pdf §II.Δ p.3; §4.2 p.10; UC-17]   sp_GetTransformerState
+ * TSO / DSO · Current state and load of the transformers
+ * [project.pdf §II.Δ p.3; §4.2 p.10]   sp_GetTransformerState
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

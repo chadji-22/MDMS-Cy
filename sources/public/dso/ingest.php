@@ -1,7 +1,7 @@
 <?php
 /**
- * B7 · DSO / officer · Ingest one telemetry packet or a batch, pasted as JSON
- * [project.pdf §3.1 p.8; Appendix p.15; UC-15]   sp_IngestTelemetryPacket, sp_IngestTelemetryBatch
+ * DSO / officer · Ingest one telemetry packet or a batch, pasted as JSON
+ * [project.pdf §3.1 p.8; Appendix p.15]   sp_IngestTelemetryPacket, sp_IngestTelemetryBatch
  * A wrong packet is not refused: the database keeps it (COMM_ERROR / UNMATCHED / QUARANTINED) and raises an event.
  * sp_IngestTelemetryPacket has no actor (mechanism INGESTION: the meter or the head-end sends the packet), so this page
  * is the guard for a single packet; the batch procedure checks the role itself.

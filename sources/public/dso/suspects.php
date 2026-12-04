@@ -1,7 +1,7 @@
 <?php
 /**
- * B7 · DSO / officer · Suspect readings: accept as they are, or edit
- * [project.pdf §3.2 p.8-9: the officer decides; editing keeps the original value and who changed it; UC-16]
+ * DSO / officer · Suspect readings: accept as they are, or edit
+ * [project.pdf §3.2 p.8-9: the officer decides; editing keeps the original value and who changed it]
  * sp_ListSuspectReadings, sp_AcceptSuspectReading, sp_EditReading (also for ESTIMATED and EDITED readings, by number)
  */
 declare(strict_types=1);

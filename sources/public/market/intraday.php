@@ -1,7 +1,7 @@
 <?php
 /**
- * B4 · Supplier / aggregator · Intraday data (provisional, before VEE is complete)
- * [project.pdf §5.2 p.11; UC-18]   sp_GetIntradayProvisional; at most 24 hours, groups with fewer than 3 meters hidden
+ * Supplier / aggregator · Intraday data (provisional, before VEE is complete)
+ * [project.pdf §5.2 p.11]   sp_GetIntradayProvisional; at most 24 hours, groups with fewer than 3 meters hidden
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

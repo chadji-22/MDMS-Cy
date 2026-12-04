@@ -1,7 +1,7 @@
 <?php
 /**
- * B8 · TSO / DSO / officer · The transformer hierarchy, whatever its depth
- * [project.pdf §4.1-§4.2 p.9-10; UC-17]   sp_GetTransformerTree, sp_RefreshTransformerAncestors
+ * TSO / DSO / officer · The transformer hierarchy, whatever its depth
+ * [project.pdf §4.1-§4.2 p.9-10]   sp_GetTransformerTree, sp_RefreshTransformerAncestors
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

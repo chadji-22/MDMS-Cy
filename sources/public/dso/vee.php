@@ -1,7 +1,7 @@
 <?php
 /**
- * B7 · DSO / officer · Validation and estimation of a time window
- * [project.pdf §3.2 p.8-9; UC-16]   sp_RunVEE
+ * DSO / officer · Validation and estimation of a time window
+ * [project.pdf §3.2 p.8-9]   sp_RunVEE
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

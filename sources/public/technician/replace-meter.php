@@ -1,6 +1,6 @@
 <?php
 /**
- * Technician · replace the meter of an accepted REPLACEMENT job   [project.pdf §2.3 p.8; UC-11]   sp_ReplaceMeter
+ * Technician · replace the meter of an accepted REPLACEMENT job   [project.pdf §2.3 p.8]   sp_ReplaceMeter
  * One transaction in the database: the old meter becomes REMOVED (its readings, aggregates and bills stay on the
  * premise) and the new meter is registered PENDING on the same premise and transformer. Next steps: the 3 certificates
  * (meter-certificates.php), then the officer confirms the new meter, then the technician completes the job.

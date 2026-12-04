@@ -1,44 +1,27 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   create.sql  -  Relational Schema v6 FINAL (T-SQL, Microsoft SQL Server 2022/2025)
+   create.sql  -  Relational schema of MDMS-Cy, Final Schema (T-SQL, Microsoft SQL Server 2022/2025)
 
-   v7 = v6 normalized to 3NF (30/11/2026, lectures 21-24; full analysis in docx/src/normalization_3NF.md):
-     * PREMISE: postal_code -> parish, municipality -> district was a transitive dependency. Now
-       PREMISE.postal_code -> POSTAL_AREA(parish, municipality_id) -> MUNICIPALITY -> DISTRICT.
-     * WORK_ORDER: the multivalued persons_to_notify became WORK_ORDER_NOTIFY (1NF); meter_id XOR
-       premise_id, because meter_id -> premise_id (3NF).
-     * EVENT: event_type -> severity moved to EVENT_TYPE; meter_id and transformer_id never both set.
-     * PAYMENT: a bill payment no longer repeats the payer (bill_id -> user_id); the bought historical
-       access (meter and dates) moved to HISTORICAL_ACCESS (no columns that are NULL on most rows).
-     * GDPR_REQUEST: a retention request keeps the meter only (meter_id -> premise -> user).
-     * TECHNICIAN_AVAILABILITY.district references DISTRICT instead of a fixed CHECK list.
-     The procedures keep their parameters and result columns, so the PHP pages are unchanged.
-
-   v6 = v5 + fixes from the verification against project.pdf (11/11/2026):
-     * TRANSFORMER has an optional rectangle (min/max lat/lon) = its Geofence
-       area, so a meter's coordinates can be placed in a Geofence [§4.1 p.9].
-     * OBIS 14.7.0 (grid frequency, Hz) added to the reference data [§II.Δ p.3].
-     * PAYMENT historical-access check closed against a NULL access_to.
-     * An anonymized user must be inactive [§1.4 p.6].
-     * AUDIT_LOG old/new state widened to hold technical-data changes [p.5].
-     * Passwords hashed in SQL: SHA2_512 over a per-user salt (lecture 20-76),
-       so login runs as a stored procedure.
-     * Views and triggers moved to views.sql / triggers.sql.
-
-   v5 = simplification agreed with the instructor (meeting 09/11/2026):
-     * ONE table for every person (USER_ACCOUNT) + ROLE. Role-specific columns
-       are NULL for the roles that do not use them; per-role views
-       (vw_CONSUMER, vw_TECHNICIAN, ...) are the "interfaces" over it.
+   Design (normalized to 3NF, lectures 21-24):
+     * ONE table for every person (USER_ACCOUNT) + ROLE, as agreed with the instructor. Role-specific columns
+       are NULL for the roles that do not use them; per-role views (vw_CONSUMER, vw_TECHNICIAN, ...) show
+       each type of user.
      * Suppliers and aggregators = ORGANIZATION (one table, org_type).
-     * The Geofence hierarchy IS the transformer tree (TRANSFORMER.parent).
-       Sums are stored for every level of the tree (TRANSFORMER_CURRENT_STATE).
-     * No lookup tables for premise attributes, no command batches,
-       no separate VEE / approval / GDPR-review / attempt logs:
-       VEE values live on METER_READING, every other trail in AUDIT_LOG.
-     * Information is stored once (no duplicated columns or parallel tables).
+     * The Geofence hierarchy IS the transformer tree (TRANSFORMER.parent). Each transformer has an optional
+       rectangle (min/max lat/lon) as its Geofence area [§4.1 p.9]. Sums are stored for every level of the
+       tree (TRANSFORMER_CURRENT_STATE).
+     * PREMISE.postal_code -> POSTAL_AREA(parish, municipality_id) -> MUNICIPALITY -> DISTRICT.
+     * A work order names a meter OR a premise (meter_id -> premise_id); the persons to notify are
+       WORK_ORDER_NOTIFY rows.
+     * EVENT_TYPE holds the severity of every event type (event_type -> severity).
+     * A bill payment does not repeat the payer (bill_id -> user_id); bought access to past readings
+       (meter and dates) is HISTORICAL_ACCESS.
+     * A retention GDPR request keeps the meter only (meter_id -> premise -> user).
+     * VEE values live on METER_READING; approvals, reviews and attempts are traced in AUDIT_LOG.
+     * Passwords: SHA2_512 over a per-user salt (lecture 20-76), so login runs as a stored procedure.
+     * Views and triggers are in views.sql / triggers.sql.
 
-   31 tables (NOTIFICATION added 22/11/2026, task B11; 6 tables of the 3NF decomposition added 30/11/2026),
-   0 junction tables, 3 weak entities (TECHNICIAN_AVAILABILITY, WORK_ORDER_NOTIFY, HISTORICAL_ACCESS).
+   31 tables, 0 junction tables, 3 weak entities (TECHNICIAN_AVAILABILITY, WORK_ORDER_NOTIFY, HISTORICAL_ACCESS).
    All DATETIME2 values are UTC. Constraint names: PK_/UQ_/CK_/DF_/FK_.
    ============================================================================ */
 
@@ -48,7 +31,7 @@ GO
 /* ============================================================================
    0. DROP (re-runnable): the FKs that touch MDMS-Cy tables, the views, then the MDMS-Cy tables
    ============================================================================ */
--- The MDMS-Cy tables (v6 plus the names used by v3/v4, so an old database is cleaned too). Only these tables and
+-- The MDMS-Cy tables (and the table names of earlier drafts, so an old database is cleaned too). Only these tables and
 -- the foreign keys that touch them are dropped: other tables of the database (e.g. lab exercises) keep theirs.
 DECLARE @mdms TABLE (name SYSNAME PRIMARY KEY);
 INSERT INTO @mdms (name) VALUES
@@ -218,7 +201,7 @@ CREATE TABLE dbo.TECHNICIAN_AVAILABILITY (
     avail_date   DATE           NOT NULL,
     start_time   TIME(0)        NOT NULL,
     end_time     TIME(0)        NOT NULL,
-    district     NVARCHAR(30)   NOT NULL,                     -- FK to DISTRICT (v7: was a fixed CHECK list)
+    district     NVARCHAR(30)   NOT NULL,                     -- FK to DISTRICT
 
     CONSTRAINT PK_TECHNICIAN_AVAILABILITY PRIMARY KEY (user_id, avail_date, start_time),
     CONSTRAINT CK_TECHNICIAN_AVAILABILITY_time CHECK (end_time > start_time)
@@ -237,7 +220,7 @@ CREATE TABLE dbo.TRANSFORMER (
     capacity_kva           DECIMAL(10,2)      NOT NULL,
     latitude               DECIMAL(9,6)       NOT NULL,           -- WGS84, for the map [§4.1 p.9]
     longitude              DECIMAL(9,6)       NOT NULL,
-    -- Geofence area of this transformer's subtree as a WGS84 rectangle (spec allows a rectangle) [§4.1 p.9]
+    -- Geofence area of this transformer's subtree as a WGS84 rectangle (project.pdf allows a rectangle) [§4.1 p.9]
     min_lat                DECIMAL(9,6)       NULL,
     min_lon                DECIMAL(9,6)       NULL,
     max_lat                DECIMAL(9,6)       NULL,
@@ -265,7 +248,7 @@ GO
    3. PREMISES AND METERS   [§1.1 p.5; §2.3 p.7-8]
    ============================================================================ */
 
--- Administrative areas (v7, 3NF). The old PREMISE held district, municipality and parish next to the postal code:
+-- Administrative areas (3NF). The old PREMISE held district, municipality and parish next to the postal code:
 -- postal_code -> parish, municipality and municipality -> district are facts about the AREA, not about the premise
 -- (transitive dependencies on premise_id). Each fact is now stored once.  [§1.1 p.5; lecture 23 3NF]
 CREATE TABLE dbo.DISTRICT (
@@ -514,7 +497,7 @@ GO
    5. OPERATIONS: EVENTS, WORK ORDERS, REMOTE COMMANDS   [§1.3 p.6; §2.2 p.7; §2.4 p.8]
    ============================================================================ */
 
--- EVENT_TYPE (v7, 3NF): every event type has one severity (event_type -> severity), so the severity is stored
+-- EVENT_TYPE (3NF): every event type has one severity (event_type -> severity), so the severity is stored
 -- once here instead of on every EVENT row. Reference data in section 12.  [§2.4 p.8; lecture 23 3NF]
 CREATE TABLE dbo.EVENT_TYPE (
     event_type   VARCHAR(40)    NOT NULL,
@@ -543,7 +526,7 @@ CREATE TABLE dbo.EVENT (
 );
 GO
 
--- NOTIFICATION: one row per channel when a consumer alert is raised (added 22/11/2026, task B11)
+-- NOTIFICATION: one row per channel when a consumer alert is raised
 -- [§1.2 p.6: the consumer chooses to be notified by email or SMS]. Written by TR23 when a THRESHOLD_EXCEEDED event
 -- is inserted. No mail / SMS gateway is connected, so delivery is SIMULATED and recorded as such, never as SENT.
 -- recipient is erased (NULL) when the user's right to be forgotten is executed [§1.4 p.6].
@@ -580,7 +563,7 @@ GO
 
 -- WORK_ORDER: also the consumer's check / fault request (one table instead of SERVICE_REQUEST + WORK_ORDER)
 -- [§1.3 p.6 request with status, assigned to a technician; §2.2 p.7; §2.4 p.8 anti-tamper checks]
--- v7: the target is a meter OR a premise, never both (meter_id -> premise_id through METER). A job on a meter
+-- the target is a meter OR a premise, never both (meter_id -> premise_id through METER). A job on a meter
 -- reaches its premise through METER; only an INSTALLATION (no meter yet) points to the premise itself.
 CREATE TABLE dbo.WORK_ORDER (
     work_order_id         INT IDENTITY(1,1)  NOT NULL,
@@ -614,7 +597,7 @@ CREATE TABLE dbo.WORK_ORDER (
 );
 GO
 
--- WORK_ORDER_NOTIFY (v7, 1NF): the persons to notify after a job, one row each (was one comma-separated
+-- WORK_ORDER_NOTIFY (1NF): the persons to notify after a job, one row each (was one comma-separated
 -- string in WORK_ORDER.persons_to_notify, a multivalued attribute).  [§2.4 p.8]
 CREATE TABLE dbo.WORK_ORDER_NOTIFY (
     work_order_id  INT            NOT NULL,
@@ -688,7 +671,7 @@ GO
 
 -- PAYMENT: pays a bill (instalments allowed) OR a service fee; paid historical access is a service payment
 -- [§1.3 p.6; §1.2 p.6 "πρόσθετη χρέωση" for previous months]
--- v7 (3NF): a bill payment does not repeat the payer, because bill_id -> user_id (BILL.user_id; only the bill's
+-- 3NF: a bill payment does not repeat the payer, because bill_id -> user_id (BILL.user_id; only the bill's
 -- consumer may pay it, sp_PayBill). user_id is stored only for a service payment, which has no bill.
 CREATE TABLE dbo.PAYMENT (
     payment_id             INT IDENTITY(1,1)  NOT NULL,
@@ -711,7 +694,7 @@ CREATE TABLE dbo.PAYMENT (
 );
 GO
 
--- HISTORICAL_ACCESS (v7): the past period of a meter that a HISTORICAL_ACCESS payment bought [§1.2 p.6].
+-- HISTORICAL_ACCESS: the past period of a meter that a HISTORICAL_ACCESS payment bought [§1.2 p.6].
 -- Was three PAYMENT columns that were NULL on every other payment (lecture 21, guideline 3: avoid NULLs).
 -- One row per such payment: payment_id is the key and the link (1:1, weak entity of PAYMENT).
 CREATE TABLE dbo.HISTORICAL_ACCESS (
@@ -730,7 +713,7 @@ GO
    ============================================================================ */
 
 -- GDPR_REQUEST: stage-by-stage reviews (submission, review, pre-approval, final approval) are AUDIT_LOG rows
--- v7 (3NF): a RETENTION_REDUCTION keeps only the meter; its consumer follows from meter_id -> premise_id -> user_id
+-- 3NF: a RETENTION_REDUCTION keeps only the meter; its consumer follows from meter_id -> premise_id -> user_id
 -- (only the owner may ask, sp_SubmitGdprRequest). RIGHT_TO_BE_FORGOTTEN keeps only the user.
 CREATE TABLE dbo.GDPR_REQUEST (
     gdpr_request_id  INT IDENTITY(1,1)  NOT NULL,
@@ -869,7 +852,7 @@ CREATE UNIQUE INDEX UQ_PAYMENT_transaction_reference ON dbo.PAYMENT (transaction
 GO
 
 /* ============================================================================
-   10-11. VIEWS and TRIGGERS live in views.sql and triggers.sql (see MDMS_Cy_SQL_Build_Spec.md)
+   10-11. VIEWS and TRIGGERS live in views.sql and triggers.sql
    ============================================================================ */
 
 /* ============================================================================
@@ -901,11 +884,11 @@ INSERT INTO dbo.OBIS_CODE (obis_code, description, unit, measurement_kind, valid
  ('14.7.0', N'Grid frequency (TSO, transformer level)', 'Hz', 'INSTANTANEOUS', 45, 55);   -- [§II.Δ p.3: 50 Hz nominal]
 GO
 
--- v7: the 6 districts of Cyprus (PREMISE through POSTAL_AREA / MUNICIPALITY, and TECHNICIAN_AVAILABILITY) [§1.1 p.5; §2.1 p.7]
+-- the 6 districts of Cyprus (PREMISE through POSTAL_AREA / MUNICIPALITY, and TECHNICIAN_AVAILABILITY) [§1.1 p.5; §2.1 p.7]
 INSERT INTO dbo.DISTRICT (district_name) VALUES
  (N'Λευκωσία'), (N'Λεμεσός'), (N'Λάρνακα'), (N'Πάφος'), (N'Αμμόχωστος'), (N'Κερύνεια');
 
--- v7: every event type the code raises, with its one severity (event_type -> severity) [§2.4 p.8; §3.1 p.8]
+-- every event type the code raises, with its one severity (event_type -> severity) [§2.4 p.8; §3.1 p.8]
 INSERT INTO dbo.EVENT_TYPE (event_type, severity, description) VALUES
  ('THRESHOLD_EXCEEDED',  'INFO',     N'Month-to-date consumption above the threshold of the premise [§1.2 p.6]'),
  ('UNSUPPORTED_OBIS',    'INFO',     N'Packet with an OBIS code the system does not know [§3.1 p.8]'),
@@ -928,5 +911,5 @@ INSERT INTO dbo.SERVICE_TYPE (service_name, fee) VALUES
  (N'METER_CHECK',       25.00);    -- consumer-requested technical check
 GO
 
-PRINT 'MDMS-Cy schema v7 (3NF) created: 31 tables.';
+PRINT 'MDMS-Cy schema (3NF) created: 31 tables.';
 GO

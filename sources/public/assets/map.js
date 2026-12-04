@@ -1,4 +1,4 @@
-/* B9: map of the grid. Every text of the database is put in the page with textContent, never as HTML. */
+/* map of the grid. Every text of the database is put in the page with textContent, never as HTML. */
 (function () {
   'use strict';
   var message = document.getElementById('map-message');

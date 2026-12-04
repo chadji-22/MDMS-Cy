@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · My premises (list and add)
+ * Consumer · My premises (list and add)
  * [project.pdf §1.1 p.5: a consumer may have several premises; Premise ID, address, WGS84 coordinates,
  *  usage (residential, commercial, industrial, agricultural) and district / municipality / parish / postal code]
  * Procedures: sp_ListMyPremises, sp_ListSuppliers, sp_AddPremise.

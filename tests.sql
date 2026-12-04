@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   tests.sql  -  Build Spec §14
+   tests.sql
    Runs on the data of import.sql. Re-runnable: what a test creates it either cancels again,
    or finds and reuses on the next run. One row per test in the result at the end: PASS or FAIL.
    Expected errors are caught and compared with the error catalog (§5):
@@ -72,7 +72,7 @@ INSERT INTO #results VALUES ('A0 fixture: PENDING meter exists', CASE WHEN (SELE
 -- B1 WORK_ORDER
 BEGIN TRY
     EXEC [dbo].[sp_CreateWorkOrder] @off1, 'TECHNICAL_CHECK', @p1, @m1, NULL, N'tests.sql B1', NULL, NULL;
-    SELECT @wo = MAX(w.work_order_id) FROM [dbo].[WORK_ORDER] AS w LEFT JOIN [dbo].[METER] AS wm ON wm.meter_id = w.meter_id WHERE COALESCE(w.premise_id, wm.premise_id) = @p1;   -- v7: meter OR premise
+    SELECT @wo = MAX(w.work_order_id) FROM [dbo].[WORK_ORDER] AS w LEFT JOIN [dbo].[METER] AS wm ON wm.meter_id = w.meter_id WHERE COALESCE(w.premise_id, wm.premise_id) = @p1;   -- meter OR premise
     SET @s = DATEADD(HOUR, 12, CAST(@visit AS DATETIME2(0)));  SET @e = DATEADD(HOUR, 1, @s);
     EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech1, @s, @e;
     EXEC [dbo].[sp_AcceptWorkOrder] @tech1, @wo;
@@ -299,7 +299,7 @@ BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('C05 [5100
 -- 51006 payments above the amount of the bill
 SELECT TOP (1) @bill = bill_id FROM [dbo].[BILL] WHERE status = 'PAID' ORDER BY bill_id;
 BEGIN TRY
-    INSERT INTO [dbo].[PAYMENT] (amount, method, status, user_id, bill_id) VALUES (0.01, 'CASH', 'COMPLETED', NULL, @bill);   -- v7: a bill payment has no user_id
+    INSERT INTO [dbo].[PAYMENT] (amount, method, status, user_id, bill_id) VALUES (0.01, 'CASH', 'COMPLETED', NULL, @bill);   -- a bill payment has no user_id
     INSERT INTO #results VALUES ('C06 [51006] overpayment inserted directly', 'FAIL', N'no error');
 END TRY
 BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('C06 [51006] overpayment inserted directly', CASE WHEN ERROR_MESSAGE() LIKE '%51006%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
@@ -464,7 +464,7 @@ END TRY
 BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('E5 login of an anonymized user -> 50006', CASE WHEN ERROR_NUMBER() = 50006 THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
 
 /* ===========================================================================
-   F. VEE: the two examples of the spec, on meter 5, three days before the imported data
+   F. VEE: the two examples of project.pdf, on meter 5, three days before the imported data
    =========================================================================== */
 DECLARE @vd DATETIME2(0) = DATEADD(DAY, -3, CAST(DATEADD(DAY, -1, EOMONTH(@today, -1)) AS DATETIME2(0)));
 DECLARE @p NVARCHAR(4000), @k INT = 0, @reg DECIMAL(18,4);
@@ -781,9 +781,9 @@ BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('M6 right 
 DROP TABLE #nt, #gs, #gx;
 
 /* ===========================================================================
-   N. 3NF (schema v7, 30/11/2026): every decomposition keeps its rule. Writes run in a transaction that is
+   N. 3NF: every decomposition keeps its rule. Writes run in a transaction that is
       rolled back; refused statements change nothing. 547 = CHECK / FOREIGN KEY violation.
-      docx/src/normalization_3NF.md explains each rule (lectures 21-24).
+      Lectures 21-24 define each rule.
    =========================================================================== */
 DECLARE @c2n INT, @c9 INT, @m11 INT, @pa_before INT, @pa_after INT, @np INT;
 SELECT @c9  = user_id  FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer9@example.cy';

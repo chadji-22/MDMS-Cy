@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   build_all.sql  -  Build Spec §13: builds the whole database in order.
+   build_all.sql  -  builds the whole database in order.
 
    Run from a terminal in this folder (go-sqlcmd or sqlcmd):
         sqlcmd -S "<server>" -U <user> -d <database> -C -I -b -i build_all.sql
@@ -82,7 +82,7 @@ WHERE i.object_id IN (SELECT object_id FROM sys.tables WHERE schema_id = SCHEMA_
   AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
   AND (i.name LIKE 'IX[_]%' OR i.name = 'UQ_BILL_premise_period')
 ORDER BY 1;
--- expected (schema v7, 3NF): 31 tables, 8 views, 8 scalar functions, 2 table functions, 24 triggers, 119 procedures,
--- 16 indexes (v6 was 25 tables, 118 procedures, 15 indexes)
+-- expected (3NF): 31 tables, 8 views, 8 scalar functions, 2 table functions, 24 triggers, 119 procedures,
+-- 16 indexes
 PRINT 'build_all.sql finished.';
 GO

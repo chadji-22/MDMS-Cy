@@ -1,6 +1,6 @@
 <?php
 /**
- * B4 · Supplier / aggregator · Description of the JSON endpoints ("APIs", project.pdf §II.Ε p.4, §5.1 p.10)
+ * Supplier / aggregator · Description of the JSON endpoints ("APIs", project.pdf §II.Ε p.4, §5.1 p.10)
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

@@ -1,6 +1,6 @@
 <?php
 // Settings for the department web server (https://students.cs.ucy.ac.cy/~<login>/mdms/).
-// deploy/install.sh copies this file to config.local.php and puts your login in BASE_PATH.
+// Copy this file to config.local.php and put your login in BASE_PATH.
 // NO password here: on that server every file PHP can read is readable by every account, so the database password is
 // typed on the Connect page and kept only in the PHP session on the web server.
 return [

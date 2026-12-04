@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// UC-09, second step: a technician in any approval status sends the three documents (sp_AddTechnicianDocument), sends
+// Technician registration, second step: a technician in any approval status sends the three documents (sp_AddTechnicianDocument), sends
 // a rejected one again (sp_ResubmitDocument) and applies again after a rejection (sp_ResubmitTechnician).
 require __DIR__ . '/../../src/bootstrap.php';
 

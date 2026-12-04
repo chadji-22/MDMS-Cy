@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// B9 · JSON for the map: transformers (sp_GetTransformerTree) and meters (sp_ListMeters -> view_METER_LOCATION),
+// JSON for the map: transformers (sp_GetTransformerTree) and meters (sp_ListMeters -> view_METER_LOCATION),
 // or, with ?lat=..&lon=.., the geofences of a point (sp_FindGeofenceForPoint).
 require __DIR__ . '/../../src/bootstrap.php';
 

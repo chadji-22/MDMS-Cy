@@ -1,7 +1,7 @@
 <?php
 /**
- * B8 · TSO · Remote shedding (or reconnection) of every active meter under a transformer, and the commands it creates
- * [project.pdf §II.Δ p.3; §2.4 p.8; UC-13]   sp_ShedTransformerLoad, sp_DispatchCommands, sp_ListCommands
+ * TSO · Remote shedding (or reconnection) of every active meter under a transformer, and the commands it creates
+ * [project.pdf §II.Δ p.3; §2.4 p.8]   sp_ShedTransformerLoad, sp_DispatchCommands, sp_ListCommands
  * Two steps: first the page shows what would be affected, then the TSO confirms.
  */
 declare(strict_types=1);

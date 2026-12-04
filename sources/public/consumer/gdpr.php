@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · Privacy: right to be forgotten and retention reduction
+ * Consumer · Privacy: right to be forgotten and retention reduction
  * [project.pdf §1.4 p.6: the consumer submits a right-to-be-forgotten request; it is not an immediate delete but goes
  *  through submission, review, pre-approval and final approval, each stage logged (date, action, user);
  *  §1.4 p.6-7: through an approved request the raw 15-minute readings of a meter are kept 1 month instead of 3 years]

@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · Access to past data (earlier months)
+ * Consumer · Access to past data (earlier months)
  * [project.pdf §1.2 p.6: the current month is free; data of earlier months needs an extra charge; what can be bought is
  *  limited by the retention period of the consumer's data (3 years, or 1 month after an approved GDPR request, §1.4 p.6-7)]
  * Procedures: sp_GetHistoricalAccessQuote, sp_BuyHistoricalAccess, sp_GetMyBillsAndPayments (the purchases made).

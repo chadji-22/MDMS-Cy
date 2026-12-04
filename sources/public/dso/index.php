@@ -1,6 +1,6 @@
 <?php
 /**
- * B7 · DSO / officer · Overview of the telemetry chain: ingest -> VEE -> decide suspects -> finalize
+ * DSO / officer · Overview of the telemetry chain: ingest -> VEE -> decide suspects -> finalize
  * [project.pdf §3.1-§3.2 p.8-9]
  */
 declare(strict_types=1);

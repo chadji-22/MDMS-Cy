@@ -1,6 +1,6 @@
 <?php
 /**
- * B7 · DSO / officer · Finalize the readings of a day and build the transformer aggregates
+ * DSO / officer · Finalize the readings of a day and build the transformer aggregates
  * [project.pdf §3.2 p.9: after VEE the readings are immutable and the aggregates are produced; §4.2 p.10]
  * sp_FinalizeReadings, sp_BuildTransformerAggregates
  */

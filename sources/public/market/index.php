@@ -1,7 +1,7 @@
 <?php
 /**
- * B4 · Supplier / aggregator · Portfolio
- * [project.pdf §5.1 p.10: the customers of a supplier, the portfolio of an aggregator; UC-18]   sp_GetPortfolioSummary
+ * Supplier / aggregator · Portfolio
+ * [project.pdf §5.1 p.10: the customers of a supplier, the portfolio of an aggregator]   sp_GetPortfolioSummary
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

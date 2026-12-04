@@ -1,6 +1,6 @@
 <?php
 /**
- * B4 · Supplier · Bills of the own customers and the monthly bill run
+ * Supplier · Bills of the own customers and the monthly bill run
  * [project.pdf §1.3 p.6; §II.Ε p.3]   sp_ListSupplierBills, sp_IssueMonthlyBills (both limited to the own organization)
  * The consumer's id is in the result but is not shown: a supplier works with premises, not with persons.
  */

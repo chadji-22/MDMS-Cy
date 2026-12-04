@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_08_billing.sql  -  Build Spec §9.8: tariffs, bills, payments
+   procedures_08_billing.sql  -  tariffs, bills, payments
    BILL.status (§4.2): ISSUED -> PARTIALLY_PAID -> PAID (TR06, from the payments);
    ISSUED | PARTIALLY_PAID -> OVERDUE -> PAID; ISSUED -> CANCELLED.
    Bills and payments are never deleted (TR22).
@@ -9,7 +9,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf Κοινές αρχές p.5: officers define the tariffs; UC-20]
+-- [project.pdf Κοινές αρχές p.5: officers define the tariffs]
 -- No overlapping periods for the same tariff name.
 CREATE OR ALTER PROCEDURE [dbo].[sp_UpsertTariff]
     @actor_user_id INT,
@@ -67,12 +67,12 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.3 p.6: monthly bills; §1.2 p.5 net metering / net billing; UC-06]
+-- [project.pdf §1.3 p.6: monthly bills; §1.2 p.5 net metering / net billing]
 -- Cursor over the premises of the supplier that have no bill for the month yet; one transaction per premise,
 -- so a premise that fails does not stop the others and leaves no partial rows.
 -- Billable kWh: NONE -> import; NET_METERING / NET_BILLING -> max(import - export, 0)
--- [AR: the spec does not ask for a pricing algorithm, §1.3 p.6].
--- [AR: session-scope app lock, because every premise has its own short transaction]
+-- [project.pdf does not ask for a pricing algorithm, §1.3 p.6].
+-- [session-scope app lock, because every premise has its own short transaction]
 CREATE OR ALTER PROCEDURE [dbo].[sp_IssueMonthlyBills]
     @actor_user_id   INT,
     @year            INT,
@@ -183,7 +183,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.3 p.6: the consumer pays a bill, in one or more payments; UC-06]
+-- [project.pdf §1.3 p.6: the consumer pays a bill, in one or more payments]
 -- The bill row is locked (UPDLOCK, HOLDLOCK) before the payments are summed, so two payments
 -- at the same time cannot overpay it [§IV p.13 concurrency]. TR06 sets the bill status.
 CREATE OR ALTER PROCEDURE [dbo].[sp_PayBill]
@@ -221,7 +221,7 @@ BEGIN
         IF @amount > @remaining
             THROW 50004, 'Invalid input: the amount is more than what is left to pay.', 1;
 
-        -- v7 (3NF): no user_id, the payer is the bill's consumer (bill_id -> user_id, checked above)
+        -- 3NF: no user_id, the payer is the bill's consumer (bill_id -> user_id, checked above)
         INSERT INTO [dbo].[PAYMENT] (amount, method, status, transaction_reference, user_id, bill_id)
         VALUES (@amount, @method, 'COMPLETED', @transaction_reference, NULL, @bill_id);
         SET @new_id = SCOPE_IDENTITY();
@@ -367,7 +367,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.3 p.6: history of charges and payments; UC-06]
+-- [project.pdf §1.3 p.6: history of charges and payments]
 -- Two result sets: (1) the bills with their balance, (2) every payment (bills, services, historical access).
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetMyBillsAndPayments]
     @actor_user_id INT,
@@ -390,7 +390,7 @@ BEGIN
       AND (@to   IS NULL OR v.issue_date <= @to)
     ORDER BY v.issue_date DESC, v.bill_id DESC;
 
-    -- v7: the payer of a bill payment is the bill's consumer; the historical access bought is in HISTORICAL_ACCESS.
+    -- the payer of a bill payment is the bill's consumer; the historical access bought is in HISTORICAL_ACCESS.
     -- Same columns as before (access_meter_id, access_from, access_to are NULL for other payments).
     SELECT pay.payment_id, pay.payment_date, pay.amount, pay.method, pay.status, pay.transaction_reference,
            pay.bill_id, s.service_name, ha.meter_id AS access_meter_id, ha.access_from, ha.access_to

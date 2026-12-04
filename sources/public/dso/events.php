@@ -1,7 +1,7 @@
 <?php
 /**
- * B7 · DSO / officer / TSO · Events, and a tamper alert entered by the DSO
- * [project.pdf §2.4 p.8; §II.Γ-Δ p.3; UC-14]   sp_GetEvents, sp_RaiseTamperEvent (TR20 creates the field job)
+ * DSO / officer / TSO · Events, and a tamper alert entered by the DSO
+ * [project.pdf §2.4 p.8; §II.Γ-Δ p.3]   sp_GetEvents, sp_RaiseTamperEvent (TR20 creates the field job)
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

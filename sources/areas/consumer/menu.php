@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Menu of the consumer area (task B3). One entry per page; 'roles' decides who sees it.
+// Menu of the consumer area (). One entry per page; 'roles' decides who sees it.
 // The page itself must still call Mdms\Auth::requireRole(...).   [project.pdf §1.1-§1.4 p.5-7]
 return [
     ['label' => 'My premises',          'href' => '/consumer/',               'roles' => ['CONSUMER']],

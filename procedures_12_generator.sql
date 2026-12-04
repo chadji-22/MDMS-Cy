@@ -1,9 +1,9 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_12_generator.sql  -  Build Spec §12: the large synthetic data set
+   procedures_12_generator.sql  -  the large synthetic data set
    [project.pdf §IV p.12: data "of the order of thousands of rows" for the performance tests]
 
-   [AR: this is an administrator load tool, and the ONE place that writes tables directly instead of
+   [this is an administrator load tool, and the ONE place that writes tables directly instead of
         calling the per-row procedures: bulk speed matters, so everything is set-based. The user rows
         follow the logic of sp__NewUser (one random salt per user, fn_HashPassword). The guard triggers
         still fire, so the generated data obeys the same rules as data entered through the procedures.]
@@ -133,7 +133,7 @@ BEGIN
                'APPROVED', 'CONSUMER'
         FROM #u AS u;
 
-        /* ---- postal areas (v7, 3NF): one synthetic municipality per district and 50 postal codes per district,
+        /* ---- postal areas (3NF): one synthetic municipality per district and 50 postal codes per district,
                 in a block of codes the demo data does not use (x900 - x949, x = first digit of the district's
                 real codes), so every code names exactly one parish / municipality / district ------------------ */
         CREATE TABLE #dd (k INT NOT NULL PRIMARY KEY, district NVARCHAR(30) NOT NULL, lat DECIMAL(9,6) NOT NULL,

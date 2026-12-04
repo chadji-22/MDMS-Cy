@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   import.sql  -  Build Spec §12: the small data set
+   import.sql  -  the small data set
    Every row is inserted THROUGH THE STORED PROCEDURES (this also tests them) [project.pdf §IV p.12].
    The script only reads tables directly to pick up the keys the procedures created.
    Re-runnable: when users already exist it does nothing (run create.sql first for a fresh load).
@@ -124,7 +124,7 @@ END
 CLOSE c_tr; DEALLOCATE c_tr;
 
 /* ---------------------------------------------------------------------------
-   5. Three technicians: registration, 3 documents, availability for 7 days, approval   [§2.1 p.7; UC-09]
+   5. Three technicians: registration, 3 documents, availability for 7 days, approval   [§2.1 p.7]
    --------------------------------------------------------------------------- */
 BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 DECLARE @techs TABLE (n INT, email VARCHAR(255), full_name NVARCHAR(150), phone VARCHAR(20), birth DATE,
@@ -143,7 +143,7 @@ FETCH NEXT FROM c_te INTO @n, @email, @full, @phone, @birth, @spec, @district;
 WHILE @@FETCH_STATUS = 0
 BEGIN
     BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
-    -- the photo files are deploy/demo-photos/<md5>.jpg (copied to ~/mdms/var/technician-photos/, see deploy/DEPLOY.md)
+    -- demo photo path: technician-photos/<md5>.jpg under the var/ folder of the website
     SET @path = 'technician-photos/' + LOWER(CONVERT(VARCHAR(32), HASHBYTES('MD5', 'mdms-demo-photo-' + CAST(@n AS VARCHAR(5))), 2)) + '.jpg';
     EXEC [dbo].[sp_RegisterTechnician] @email, @pw, @full, @phone, @birth, @path, @spec;
     SELECT @tech = user_id FROM [dbo].[USER_ACCOUNT] WHERE email = @email;
@@ -175,7 +175,7 @@ END
 CLOSE c_te; DEALLOCATE c_te;
 
 /* ---------------------------------------------------------------------------
-   6. Ten consumers, twelve premises (3 prosumers), suppliers and aggregator   [§1.1 p.5; UC-01]
+   6. Ten consumers, twelve premises (3 prosumers), suppliers and aggregator   [§1.1 p.5]
    --------------------------------------------------------------------------- */
 BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 DECLARE @cons TABLE (n INT, full_name NVARCHAR(150), iban VARCHAR(34), sms BIT);
@@ -225,7 +225,7 @@ INSERT INTO @prem VALUES
 
 /* ---------------------------------------------------------------------------
    7. Per premise: add it, then INSTALLATION job -> assign -> accept -> start -> install the meter ->
-      3 certificates -> officer approves them -> officer confirms the meter -> job completed   [UC-01, UC-10]
+      3 certificates -> officer approves them -> officer confirms the meter -> job completed
    --------------------------------------------------------------------------- */
 BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 DECLARE @pn INT, @consumer_n INT, @address NVARCHAR(250), @usage VARCHAR(20), @municipality NVARCHAR(80),
@@ -296,11 +296,11 @@ END
 CLOSE c_pr; DEALLOCATE c_pr;
 
 /* ---------------------------------------------------------------------------
-   8. Two days of packets in the JSON format of the Appendix, through sp_IngestTelemetryBatch   [§3.1 p.8; UC-15]
+   8. Two days of packets in the JSON format of the Appendix, through sp_IngestTelemetryBatch   [§3.1 p.8]
       192 packets per meter (96 slots x 2 days). Planted cases:
         meter 1, slot 100 : register reads 25.4 kWh too high for one slot (spike, then back to normal)
         meter 2, slot 50  : packet missing (gap -> estimated)
-        meter 3, slot 10  : voltage 198.5 V (the example of the spec -> VOLTAGE_SAG)
+        meter 3, slot 10  : voltage 198.5 V (the example of project.pdf -> VOLTAGE_SAG)
         meter 4, slot 5   : an OBIS code the system does not know
         meter 8, slot 20  : one phase current far below the others (phase unbalance)
         plus one packet with an unknown network id and one malformed packet
@@ -362,7 +362,7 @@ SET @json = CONCAT(N'[{"Meter_Network_ID":"NET-UNKNOWN-999","Transmission_Timest
 EXEC [dbo].[sp_IngestTelemetryBatch] @dso, @json;
 
 /* ---------------------------------------------------------------------------
-   9. VEE, officer decisions, finalization, transformer aggregates, tree state   [§3.2 p.8-9; §4.2 p.10; UC-16, UC-17]
+   9. VEE, officer decisions, finalization, transformer aggregates, tree state   [§3.2 p.8-9; §4.2 p.10]
    --------------------------------------------------------------------------- */
 BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 EXEC [dbo].[sp_RunVEE] @off1, @t0, @t_end, NULL;
@@ -394,7 +394,7 @@ EXEC [dbo].[sp_BuildTransformerAggregates] @dso, @d2, 0;
 EXEC [dbo].[sp_RefreshTransformerState] @tso, NULL;
 
 /* ---------------------------------------------------------------------------
-   10. Bills, payments, historical access, GDPR   [§1.3 p.6; §1.2 p.6; §1.4 p.6-7; UC-03, UC-06, UC-07, UC-08]
+   10. Bills, payments, historical access, GDPR   [§1.3 p.6; §1.2 p.6; §1.4 p.6-7]
    --------------------------------------------------------------------------- */
 BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 EXEC [dbo].[sp_IssueMonthlyBills] @sup1_user, @bill_year, @bill_month, NULL;      -- the supplier bills its own customers
@@ -421,7 +421,7 @@ DECLARE @c9 INT, @m11 INT, @gdpr INT;
 SELECT @c9 = user_id FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer9@example.cy';
 SELECT @m11 = meter_id FROM [dbo].[METER] WHERE serial_number = 'SN-2026-0011';
 EXEC [dbo].[sp_SubmitGdprRequest] @c9, 'RETENTION_REDUCTION', @m11;
-SELECT @gdpr = MAX(gdpr_request_id) FROM [dbo].[GDPR_REQUEST] WHERE meter_id = @m11;   -- v7: a retention request keeps the meter only
+SELECT @gdpr = MAX(gdpr_request_id) FROM [dbo].[GDPR_REQUEST] WHERE meter_id = @m11;   -- a retention request keeps the meter only
 EXEC [dbo].[sp_AdvanceGdprRequest] @off1, @gdpr, 'UNDER_REVIEW', NULL;
 EXEC [dbo].[sp_AdvanceGdprRequest] @off1, @gdpr, 'PRE_APPROVED', N'Ο μετρητής ανήκει στον αιτούντα';
 EXEC [dbo].[sp_AdvanceGdprRequest] @off2, @gdpr, 'APPROVED', N'Τελική έγκριση';

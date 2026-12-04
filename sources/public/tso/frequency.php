@@ -1,6 +1,6 @@
 <?php
 /**
- * B8 · TSO / DSO · Grid frequency: latest value per transformer, deviations, and a new measurement
+ * TSO / DSO · Grid frequency: latest value per transformer, deviations, and a new measurement
  * [project.pdf §II.Δ p.3; §1.4 p.7]   sp_GetTransformerState, sp_GetEvents, sp_RecordTransformerReading
  * sp_RecordTransformerReading accepts grid equipment (no user) or a DSO. The web page never passes "no user" for a
  * person: the TSO sees the measurements and only a DSO gets the form.

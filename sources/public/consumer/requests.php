@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · Meter check and fault requests (submit and list)
+ * Consumer · Meter check and fault requests (submit and list)
  * [project.pdf §1.3 p.6: the consumer asks for a meter check or reports a fault for a premise / meter; the request gets
  *  a status and a history, so that it can be assigned to a field technician and followed until it is completed]
  * Procedures: sp_SubmitServiceRequest, sp_ListMyWorkOrders (consumer branch: own requests, any status).

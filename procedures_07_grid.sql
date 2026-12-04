@@ -1,7 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_07_grid.sql  -  Build Spec §9.7: transformer tree, current state, TSO / DSO analytics
-   Algorithm E = sp_RefreshTransformerState.
+   procedures_07_grid.sql  -  transformer tree, current state, TSO / DSO analytics
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -86,7 +85,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §4.1 p.9: the hierarchy, whatever its depth; lab 10 Hogwarts_Tree; UC-17]
+-- [project.pdf §4.1 p.9: the hierarchy, whatever its depth; lab 10 Hogwarts_Tree]
 -- Creates #Tree, puts the root at depth 0 and lets sp__WalkTransformerTree (recursive cursor) fill the rest.
 -- @root_id NULL = every root of the forest.
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetTransformerTree]
@@ -155,10 +154,10 @@ BEGIN
 END;
 GO
 
--- [project.pdf §4.2 p.10: the current state of the whole hierarchy, refreshed by an authorized user; UC-17]
--- Algorithm E: #Leaf set-based outside any transaction, sp__SumSubtree (recursive cursor, post-order)
+-- [project.pdf §4.2 p.10: the current state of the whole hierarchy, refreshed by an authorized user]
+-- sp_RefreshTransformerState: #Leaf set-based outside any transaction, sp__SumSubtree (recursive cursor, post-order)
 -- for every level, then one short MERGE.
--- [AR: session-scope app lock, because the heavy part runs outside the transaction (second contention point, §10)]
+-- [session-scope app lock, because the heavy part runs outside the transaction (second contention point, §10)]
 CREATE OR ALTER PROCEDURE [dbo].[sp_RefreshTransformerState]
     @actor_user_id   INT,
     @reference_15_min DATETIME2(0) = NULL
@@ -323,7 +322,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §II.Δ p.3; §4.2 p.10: the current load of every transformer; UC-17]
+-- [project.pdf §II.Δ p.3; §4.2 p.10: the current load of every transformer]
 -- load % = (kWh of the 15-min slot x 4 = average kW) / capacity (kVA) x 100.
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetTransformerState]
     @actor_user_id INT,
@@ -411,7 +410,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §II.Γ p.3: voltage sags and swells for the DSO; UC-19]
+-- [project.pdf §II.Γ p.3: voltage sags and swells for the DSO]
 -- Per meter under the transformer: readings outside 207 - 253 V and the events raised at ingestion.
 CREATE OR ALTER PROCEDURE [dbo].[sp_ReportVoltageEvents]
     @actor_user_id       INT,
@@ -453,7 +452,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §II.Γ p.3: phase unbalance; Appendix p.15: the three phase currents; UC-19]
+-- [project.pdf §II.Γ p.3: phase unbalance; Appendix p.15: the three phase currents]
 -- Three-phase meters: per slot, unbalance % = (max - min) / average x 100 of 31.7.0 / 51.7.0 / 71.7.0.
 -- @raise_events = 1 also writes one PHASE_UNBALANCE event per meter (its worst slot).
 CREATE OR ALTER PROCEDURE [dbo].[sp_ReportPhaseUnbalance]
@@ -525,7 +524,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §II.Γ p.3: technical losses, and losses that point to electricity theft; UC-19]
+-- [project.pdf §II.Γ p.3: technical losses, and losses that point to electricity theft]
 -- Input = what the transformer measured. Delivered = what its meters measured (import - export).
 -- Loss above 8 % is flagged as a possible non-technical loss, next to the tamper alerts under the transformer.
 CREATE OR ALTER PROCEDURE [dbo].[sp_ReportTechnicalLosses]
@@ -596,7 +595,7 @@ GO
 
 -- [project.pdf §II.Δ p.3: every 15 minutes the TSO sees an overall picture of the grid]
 -- One row per transformer: current sums, load %, overload flag, latest frequency, recent critical events.
--- [AR: EVENT has no "closed" state, so "open" critical events = the critical events of the last 24 hours]
+-- [EVENT has no "closed" state, so "open" critical events = the critical events of the last 24 hours]
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetGridOverview]
     @actor_user_id    INT,
     @reference_15_min DATETIME2(0) = NULL
@@ -618,7 +617,7 @@ BEGIN
            f.[value] AS frequency_hz,
            (SELECT COUNT(*) FROM [dbo].[EVENT] AS e
             WHERE e.event_timestamp >= @since
-              AND e.event_type IN (SELECT et.event_type FROM [dbo].[EVENT_TYPE] AS et WHERE et.severity = 'CRITICAL')   -- v7
+              AND e.event_type IN (SELECT et.event_type FROM [dbo].[EVENT_TYPE] AS et WHERE et.severity = 'CRITICAL')
               AND (e.transformer_id = t.transformer_id
                    OR e.meter_id IN (SELECT m.meter_id FROM [dbo].[METER] AS m WHERE m.transformer_id = t.transformer_id))) AS critical_events_24h
     FROM [dbo].[TRANSFORMER] AS t

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// UC-01: a consumer creates an account, no approval needed (sp_RegisterConsumer).
+// a consumer creates an account, no approval needed (sp_RegisterConsumer).
 require __DIR__ . '/../src/bootstrap.php';
 
 use Mdms\{Auth, Connect, Csrf, Db, DbError, Throttle, Validate, View};
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $problem = Validate::passwordProblem($password, Validate::post('password2'));
     if ($problem !== null)  { $errors[] = $problem; }
 
-    // B10: at most 30 registrations per hour from one address
+    // at most 30 registrations per hour from one address
     if ($errors === [] && Throttle::blocked('register|' . Throttle::client(), 30, 3600)) {
         View::fail(429, 'Too many registrations', 'Too many registrations from this address. Try again later.');
     }

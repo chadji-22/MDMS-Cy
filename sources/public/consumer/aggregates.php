@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · Daily, monthly and yearly totals (aggregates) of a premise
+ * Consumer · Daily, monthly and yearly totals (aggregates) of a premise
  * [project.pdf §1.2 p.6: historical and summary views use daily, monthly and yearly aggregates, so the history is not
  *  recomputed from the raw readings; the access and retention rules stay the same as for the readings]
  * Procedure: sp_GetPremiseAggregates (final aggregates only; THROW 50008 when past data is not bought).

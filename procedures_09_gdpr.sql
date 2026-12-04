@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_09_gdpr.sql  -  Build Spec §9.9: GDPR requests (Algorithm F)
+   procedures_09_gdpr.sql  -  GDPR requests
    GDPR_REQUEST.status (§4.2): SUBMITTED -> UNDER_REVIEW -> PRE_APPROVED -> APPROVED -> EXECUTED;
    SUBMITTED | UNDER_REVIEW | PRE_APPROVED -> REJECTED.
    TR17 writes one AUDIT_LOG row per stage: these rows are the review history.
@@ -9,7 +9,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf §1.4 p.6-7: right to be forgotten, or retention reduced to one month; UC-07, UC-08]
+-- [project.pdf §1.4 p.6-7: right to be forgotten, or retention reduced to one month]
 CREATE OR ALTER PROCEDURE [dbo].[sp_SubmitGdprRequest]
     @actor_user_id INT,
     @request_type  VARCHAR(30),
@@ -33,7 +33,7 @@ BEGIN
     DECLARE @new_id INT;
     BEGIN TRY
         BEGIN TRANSACTION;
-        -- v7 (3NF): a retention request names the meter only; its owner is found through METER -> PREMISE
+        -- 3NF: a retention request names the meter only; its owner is found through METER -> PREMISE
         IF EXISTS (SELECT 1 FROM [dbo].[GDPR_REQUEST] WITH (UPDLOCK, HOLDLOCK)
                    WHERE request_type = @request_type
                      AND status NOT IN ('REJECTED', 'EXECUTED')
@@ -56,8 +56,8 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.4 p.6: stages of submission, review, pre-approval and final approval, each one logged; UC-07]
--- [AR: two-person rule - the officer who gives the final approval is not the one who pre-approved]
+-- [project.pdf §1.4 p.6: stages of submission, review, pre-approval and final approval, each one logged]
+-- [two-person rule - the officer who gives the final approval is not the one who pre-approved]
 CREATE OR ALTER PROCEDURE [dbo].[sp_AdvanceGdprRequest]
     @actor_user_id   INT,
     @gdpr_request_id INT,
@@ -115,7 +115,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.4 p.6-7: an approved request is carried out; UC-07, UC-08]  Algorithm F, one transaction
+-- [project.pdf §1.4 p.6-7: an approved request is carried out]  one transaction
 -- RETENTION_REDUCTION : the meter keeps 1 month of detailed readings; older ones are purged; aggregates stay.
 -- RIGHT_TO_BE_FORGOTTEN: the account is anonymized and can no longer log in; the detailed readings of the
 --   user's meters are cut to 1 month. Kept on purpose: bills, payments, aggregates, events, audit log,
@@ -130,7 +130,7 @@ BEGIN
     EXEC [dbo].[sp__SetActor] @actor_user_id, 'sp_ExecuteGdprRequest';
 
     DECLARE @type VARCHAR(30), @user_id INT, @meter_id INT, @m INT, @n INT, @deleted INT = 0;
-    -- v7: the consumer of a retention request comes from its meter (meter_id -> premise_id -> user_id)
+    -- the consumer of a retention request comes from its meter (meter_id -> premise_id -> user_id)
     SELECT @type = g.request_type, @user_id = COALESCE(g.user_id, p.user_id), @meter_id = g.meter_id
     FROM [dbo].[GDPR_REQUEST] AS g
     LEFT JOIN [dbo].[METER] AS m ON m.meter_id = g.meter_id
@@ -192,7 +192,7 @@ BEGIN
             UPDATE [dbo].[PREMISE] SET monthly_threshold_kwh = NULL
              WHERE user_id = @user_id AND monthly_threshold_kwh IS NOT NULL;
 
-            -- 4. the notifications keep that an alert was raised, but not where it went (email / phone)  [B11]
+            -- 4. the notifications keep that an alert was raised, but not where it went (email / phone)
             UPDATE [dbo].[NOTIFICATION] SET recipient = NULL
              WHERE user_id = @user_id AND recipient IS NOT NULL;
         END
@@ -229,7 +229,7 @@ BEGIN
     DECLARE @role VARCHAR(20);
     SELECT @role = role_code FROM [dbo].[USER_ACCOUNT] WHERE user_id = @actor_user_id;
 
-    -- v7: user_id of a retention request = owner of its meter (same column as before)
+    -- user_id of a retention request = owner of its meter (same column as before)
     SELECT g.gdpr_request_id, g.request_type, g.status, g.submitted_at, g.decided_at,
            COALESCE(g.user_id, p.user_id) AS user_id, g.meter_id,
            (SELECT STRING_AGG(CAST(CONVERT(NVARCHAR(19), l.logged_at, 120) + N' ' + l.action

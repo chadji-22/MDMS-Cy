@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   functions.sql  -  Build Spec §6 (run after create.sql)
+   functions.sql  -  (run after create.sql)
    Re-runnable: CREATE OR ALTER.
    ============================================================================ */
 SET ANSI_NULLS ON;
@@ -8,7 +8,7 @@ SET QUOTED_IDENTIFIER ON;      -- needed by the filtered indexes of create.sql (
 GO
 
 -- [project.pdf Κοινές αρχές p.5: passwords never in plaintext; lecture 20-76 HASHBYTES]
--- [AR: per-user salt, so equal passwords do not give equal hashes]
+-- [per-user salt, so equal passwords do not give equal hashes]
 CREATE OR ALTER FUNCTION [dbo].[fn_HashPassword] (@password NVARCHAR(128), @salt VARBINARY(16))
 RETURNS VARBINARY(64)
 AS
@@ -79,7 +79,7 @@ GO
 
 -- [project.pdf §4.2 p.10: a reading affects its L1 geofence and all its ancestors]
 -- Returns the node itself (distance 0) and then every ancestor up to the root.
--- [AR: the node itself is included so "the ancestor at level 1" of a level-1 transformer is itself]
+-- [the node itself is included so "the ancestor at level 1" of a level-1 transformer is itself]
 CREATE OR ALTER FUNCTION [dbo].[fn_TransformerAncestors] (@transformer_id INT)
 RETURNS @records TABLE (transformer_id INT, [level] TINYINT, distance INT)
 AS
@@ -152,7 +152,7 @@ BEGIN
     BEGIN
         IF NOT EXISTS (
             SELECT 1
-            FROM [dbo].[HISTORICAL_ACCESS] AS ha                       -- v7: the period bought, one row per payment
+            FROM [dbo].[HISTORICAL_ACCESS] AS ha                       -- the period bought, one row per payment
             JOIN [dbo].[PAYMENT] AS pay ON pay.payment_id = ha.payment_id
             JOIN [dbo].[SERVICE_TYPE] AS s ON s.service_type_id = pay.service_type_id
             WHERE ha.meter_id = @meter_id

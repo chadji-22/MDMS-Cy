@@ -1,7 +1,7 @@
 <?php
 /**
- * B4 · Supplier / aggregator · Day-Ahead data (validated, final daily energy)
- * [project.pdf §5.2 p.11; UC-18]   sp_GetDayAheadAggregates; groups with fewer than 3 meters are not returned
+ * Supplier / aggregator · Day-Ahead data (validated, final daily energy)
+ * [project.pdf §5.2 p.11]   sp_GetDayAheadAggregates; groups with fewer than 3 meters are not returned
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

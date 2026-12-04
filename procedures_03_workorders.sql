@@ -1,7 +1,7 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_03_workorders.sql  -  Build Spec §9.3: requests and work orders
-   State machine (§4.2): SUBMITTED -> ASSIGNED -> ACCEPTED -> IN_PROGRESS -> COMPLETED;
+   procedures_03_workorders.sql  -  requests and work orders
+   State machine: SUBMITTED -> ASSIGNED -> ACCEPTED -> IN_PROGRESS -> COMPLETED;
    ASSIGNED -> SUBMITTED (declined); SUBMITTED | ASSIGNED | ACCEPTED -> CANCELLED.
    Every change is a guarded UPDATE (the expected state is in the WHERE) -> 50003.
    TR05 checks the technician, TR14 writes the history.
@@ -10,7 +10,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf §1.3 p.6: the consumer asks for a technical check or reports a fault; UC-05]
+-- [project.pdf §1.3 p.6: the consumer asks for a technical check or reports a fault]
 CREATE OR ALTER PROCEDURE [dbo].[sp_SubmitServiceRequest]
     @actor_user_id INT,
     @premise_id    INT,
@@ -42,7 +42,7 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
-        -- v7 (3NF): the meter OR the premise (a meter already names its premise: meter_id -> premise_id)
+        -- 3NF: the meter OR the premise (a meter already names its premise: meter_id -> premise_id)
         INSERT INTO [dbo].[WORK_ORDER] (work_type, origin, description, status, requested_by_user_id,
                                         premise_id, meter_id, service_type_id)
         VALUES (@work_type, 'CONSUMER_REQUEST', @description, 'SUBMITTED', @actor_user_id,
@@ -58,7 +58,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.2 p.7: officers create field jobs; UC-10, UC-14]
+-- [project.pdf §2.2 p.7: officers create field jobs]
 -- origin = OFFICER, or EVENT when @event_id is given.
 CREATE OR ALTER PROCEDURE [dbo].[sp_CreateWorkOrder]
     @actor_user_id   INT,
@@ -100,7 +100,7 @@ BEGIN
     DECLARE @new_id INT;
     BEGIN TRY
         BEGIN TRANSACTION;
-        -- v7 (3NF): the meter OR the premise (an INSTALLATION has no meter yet, so it names the premise)
+        -- 3NF: the meter OR the premise (an INSTALLATION has no meter yet, so it names the premise)
         INSERT INTO [dbo].[WORK_ORDER] (work_type, origin, description, status, scheduled_start, scheduled_end,
                                         requested_by_user_id, premise_id, meter_id, event_id)
         VALUES (@work_type, CASE WHEN @event_id IS NULL THEN 'OFFICER' ELSE 'EVENT' END, @description, 'SUBMITTED',
@@ -117,7 +117,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.3 p.6, §2.2 p.7: the officer gives the job to a suitable technician; UC-05]
+-- [project.pdf §1.3 p.6, §2.2 p.7: the officer gives the job to a suitable technician]
 -- The technician must be returned by sp_FindAvailableTechnicians for that time and the district of the premise.
 CREATE OR ALTER PROCEDURE [dbo].[sp_AssignWorkOrder]
     @actor_user_id      INT,
@@ -184,7 +184,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.2 p.7: the technician accepts a job assigned to them] (template T2)
+-- [project.pdf §2.2 p.7: the technician accepts a job assigned to them]
 CREATE OR ALTER PROCEDURE [dbo].[sp_AcceptWorkOrder]
     @actor_user_id INT,
     @work_order_id INT
@@ -274,8 +274,8 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.2 p.7: findings and evidence; §2.4 p.8: persons to notify after an anti-tamper check; UC-05, UC-14]
--- v7 (1NF): @persons_to_notify is still one text ("a, b; c"); each person becomes one WORK_ORDER_NOTIFY row.
+-- [project.pdf §2.2 p.7: findings and evidence; §2.4 p.8: persons to notify after an anti-tamper check]
+-- 1NF: @persons_to_notify is still one text ("a, b; c"); each person becomes one WORK_ORDER_NOTIFY row.
 CREATE OR ALTER PROCEDURE [dbo].[sp_CompleteWorkOrder]
     @actor_user_id     INT,
     @work_order_id     INT,
@@ -401,7 +401,7 @@ BEGIN
                p.premise_id, p.address AS premise_address, w.meter_id, tech.full_name AS technician_name,
                s.service_name, s.fee
         FROM [dbo].[WORK_ORDER] AS w
-        LEFT JOIN [dbo].[METER] AS m ON m.meter_id = w.meter_id                      -- v7: meter OR premise
+        LEFT JOIN [dbo].[METER] AS m ON m.meter_id = w.meter_id                      -- meter OR premise
         LEFT JOIN [dbo].[PREMISE] AS p ON p.premise_id = COALESCE(w.premise_id, m.premise_id)
         LEFT JOIN [dbo].[USER_ACCOUNT] AS tech ON tech.user_id = w.technician_user_id
         LEFT JOIN [dbo].[SERVICE_TYPE] AS s ON s.service_type_id = w.service_type_id
@@ -471,7 +471,7 @@ BEGIN
        OR (@role = 'TECHNICIAN' AND ISNULL(@technician, 0) <> @actor_user_id)
         THROW 50002, 'Permission denied: not your work order.', 1;
 
-    -- persons_to_notify (last column): the WORK_ORDER_NOTIFY rows joined back into one text, as before v7
+    -- persons_to_notify (last column): the WORK_ORDER_NOTIFY rows joined back into one text
     SELECT w.work_order_id, w.work_type, w.origin, w.status AS current_status, w.description, w.findings,
            w.scheduled_start, w.scheduled_end, w.completed_at,
            l.logged_at, l.action, l.old_state, l.new_state, l.comment, l.actor_type, l.mechanism,

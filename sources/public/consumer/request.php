@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · One request: its status and history; cancel while it is still SUBMITTED
+ * Consumer · One request: its status and history; cancel while it is still SUBMITTED
  * [project.pdf §1.3 p.6: the request has a status and a history and is followed until completion;
  *  Κοινές αρχές p.5: every change is traceable (who, when, old / new state)]
  * Procedures: sp_GetWorkOrderHistory (the AUDIT_LOG rows of the work order), sp_CancelWorkOrder.

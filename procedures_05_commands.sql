@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_05_commands.sql  -  Build Spec §9.5: remote commands
+   procedures_05_commands.sql  -  remote commands
    REMOTE_COMMAND.status (§4.2): PENDING_APPROVAL -> APPROVED | REJECTED;
    APPROVED -> SENT (attempt 1); SENT -> SENT (attempt n); SENT -> ACKNOWLEDGED | FAILED.
    TR16 allows commands only for ACTIVE meters; TR15 logs every status change and attempt.
@@ -9,7 +9,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf §2.4 p.8: remote disconnect / reconnect / firmware upgrade, with approval where needed; UC-12]
+-- [project.pdf §2.4 p.8: remote disconnect / reconnect / firmware upgrade, with approval where needed]
 -- Technician -> PENDING_APPROVAL. DSO, TSO, officer -> APPROVED at once.
 CREATE OR ALTER PROCEDURE [dbo].[sp_RequestRemoteCommand]
     @actor_user_id INT,
@@ -48,7 +48,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.4 p.8: commands that need approval are approved by an officer; UC-12]
+-- [project.pdf §2.4 p.8: commands that need approval are approved by an officer]
 CREATE OR ALTER PROCEDURE [dbo].[sp_DecideRemoteCommand]
     @actor_user_id INT,
     @command_id    INT,
@@ -85,7 +85,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.4 p.8: successive attempts until the meter answers with ACK; UC-12] (template T3)
+-- [project.pdf §2.4 p.8: successive attempts until the meter answers with ACK]
 -- Cursor over APPROVED / SENT commands, one short transaction per command.
 -- No ACK after @max_attempts -> FAILED and an EVENT COMMAND_FAILED.
 -- In the demo the device answers through sp_AcknowledgeCommand.
@@ -230,7 +230,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §II.Δ p.3: remote shedding on all the meters of a transformer; UC-13]
+-- [project.pdf §II.Δ p.3: remote shedding on all the meters of a transformer]
 -- Cursor over the ACTIVE meters under the subtree of the transformer: one APPROVED command per meter,
 -- all in one transaction (all or nothing). sp_DispatchCommands then sends them.
 CREATE OR ALTER PROCEDURE [dbo].[sp_ShedTransformerLoad]

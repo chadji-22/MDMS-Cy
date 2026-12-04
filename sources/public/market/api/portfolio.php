@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// B4 · JSON of /market/ (portfolio per district)
+// JSON of /market/ (portfolio per district)
 require __DIR__ . '/../../../src/bootstrap.php';
 
 use Mdms\{Db, DbError, Ui};

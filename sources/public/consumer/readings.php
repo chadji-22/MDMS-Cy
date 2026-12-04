@@ -1,6 +1,6 @@
 <?php
 /**
- * B3 · Consumer · 15-minute readings of a premise
+ * Consumer · 15-minute readings of a premise
  * [project.pdf §1.2 p.5: the consumer follows the 15-minute series of the meters of their premises; for prosumers
  *  (Net Billing / Net Metering) import from the grid and export from PV are shown separately;
  *  §1.2 p.6: the current month is free, earlier months need the paid service and are limited by retention]

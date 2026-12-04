@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   triggers.sql  -  Build Spec §8 (TR01 - TR22) + TR23 (B11 notifications, 22/11/2026)
+   triggers.sql  -  (TR01 - TR22) + TR23 (consumer notifications)
    Guard triggers  : RAISERROR('[51xxx] ...', 16, 1); ROLLBACK TRANSACTION; RETURN;   (lecture 18)
    Audit triggers  : INSERT INTO AUDIT_LOG ... FROM inserted / deleted                (lab 10)
    The actor comes from SESSION_CONTEXT (set by sp__SetActor).
@@ -326,7 +326,7 @@ END;
 GO
 
 /* ---------------------------------------------------------------------------
-   AUDIT TRIGGERS  (template T6)
+   AUDIT TRIGGERS
    --------------------------------------------------------------------------- */
 
 -- TR10 [project.pdf §2.1 p.7: status changes are recorded; §1.4 p.6 anonymization]
@@ -609,7 +609,7 @@ BEGIN
         SELECT @requester = MIN(user_id) FROM [dbo].[USER_ACCOUNT] WHERE role_code = 'SYSTEM_ADMIN';
     IF @requester IS NULL RETURN;
 
-    -- v7: the job holds the meter only; its premise follows from METER (meter_id -> premise_id)
+    -- the job holds the meter only; its premise follows from METER (meter_id -> premise_id)
     INSERT INTO [dbo].[WORK_ORDER] (work_type, origin, description, status, requested_by_user_id, premise_id, meter_id, event_id)
     SELECT 'ANTI_TAMPER', 'EVENT',
            N'Anti-tamper check: ' + ISNULL(i.description, N'tamper alert'),
@@ -658,7 +658,7 @@ BEGIN
 END;
 GO
 
--- TR23 [project.pdf §1.2 p.6: the consumer is notified by email or SMS, as they chose]   (added 22/11/2026, task B11)
+-- TR23 [project.pdf §1.2 p.6: the consumer is notified by email or SMS, as they chose]
 -- Fires for every THRESHOLD_EXCEEDED event, whoever raised it (TR21 or sp_CheckConsumptionThresholds), in the same
 -- transaction. One NOTIFICATION row per channel the premise owner has switched on; no gateway is connected, so the
 -- status is SIMULATED (an SMS without a phone number is FAILED). Forgotten / inactive users get nothing.

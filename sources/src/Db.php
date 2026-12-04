@@ -8,7 +8,7 @@ namespace Mdms;
  *   {CALL dbo.<name>(?, ?, ...)}      with bound parameters only
  * The procedure name is checked against a whitelist pattern; no value is ever concatenated into SQL.
  *
- * Rules for page authors (see sources/README.md):
+ * Rules for page authors:
  *   1. Use callAsActor() for every procedure whose first parameter is @actor_user_id: the actor is taken from
  *      the session, never from the request, so a user cannot act as somebody else.
  *   2. Text that may contain Greek or a password is sent as Db::nv(...) (NVARCHAR), not as a plain string.

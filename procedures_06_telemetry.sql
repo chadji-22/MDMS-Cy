@@ -1,13 +1,13 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_06_telemetry.sql  -  Build Spec §9.6: ingestion, VEE, aggregates, purge
+   procedures_06_telemetry.sql  -  ingestion, VEE, aggregates, purge
    Algorithms A (ingest), B (VEE), C (finalize), D (transformer aggregates).
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf §3.1 p.8; Appendix p.15: one telemetry packet in JSON; UC-15]  Algorithm A
+-- [project.pdf §3.1 p.8; Appendix p.15: one telemetry packet in JSON]
 -- No user: the meter or the head-end sends it (mechanism INGESTION).
 -- Every packet is stored, matched or not (TR19 raises the event for the ones that are not).
 -- @silent / the OUTPUT parameters are for sp_IngestTelemetryBatch only; PHP reads the result set.
@@ -207,7 +207,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.4 p.8: tamper alerts are recorded and lead to a field job; UC-14]
+-- [project.pdf §2.4 p.8: tamper alerts are recorded and lead to a field job]
 -- Device (no @actor_user_id, mechanism DEVICE) or DSO. TR20 creates the ANTI_TAMPER work order.
 CREATE OR ALTER PROCEDURE [dbo].[sp_RaiseTamperEvent]
     @actor_user_id INT = NULL,
@@ -245,7 +245,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §3.2 p.8-9: Validation, Estimation (Editing is manual); UC-16]  Algorithm B
+-- [project.pdf §3.2 p.8-9: Validation, Estimation (Editing is manual)]
 -- Cursor over the meters with PENDING readings in [@from, @to]; per meter an app lock and one short
 -- transaction: RANGE, NEGATIVE_DELTA, SPIKE, OVER_CAPACITY -> SUSPECT; gaps -> ESTIMATED; the rest -> VALID.
 CREATE OR ALTER PROCEDURE [dbo].[sp_RunVEE]
@@ -307,7 +307,7 @@ BEGIN
             SET @suspect = @suspect + @@ROWCOUNT;
 
             -- 3. Spike: more than 5 x the average of the previous 4 non-suspect deltas, and more than 1 kWh
-            --    (the example of the spec: 1.8, 2.0, 1.9, 25.4 -> 25.4 is flagged)
+            --    (the example of project.pdf: 1.8, 2.0, 1.9, 25.4 -> 25.4 is flagged)
             UPDATE r
                SET status = 'SUSPECT', vee_rule = 'SPIKE',
                    vee_note = N'Energy ' + CAST(r.delta_value AS NVARCHAR(30)) + N' against a recent average of '
@@ -438,7 +438,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §3.2 p.9: Editing keeps the original value, the corrected value and who changed it; UC-16]
+-- [project.pdf §3.2 p.9: Editing keeps the original value, the corrected value and who changed it]
 -- SUSPECT | ESTIMATED | EDITED -> EDITED, not final. The energy of this slot and of the next one is recomputed.
 CREATE OR ALTER PROCEDURE [dbo].[sp_EditReading]
     @actor_user_id INT,
@@ -499,11 +499,11 @@ BEGIN
 END;
 GO
 
--- [project.pdf §3.2 p.9: after VEE the readings are immutable and the aggregates are produced; UC-16]  Algorithm C
+-- [project.pdf §3.2 p.9: after VEE the readings are immutable and the aggregates are produced]
 -- A meter-day is finalized when it has no PENDING / SUSPECT reading and 96 slots of 1.8.0.
 -- One transaction per meter-day: is_final = 1, then the final DAY aggregates (TR21 checks thresholds),
 -- then MONTH (and YEAR) when the month is complete for that meter.
--- [AR: "complete" = every full day the meter was in service in that month. The day of installation and
+-- ["complete" = every full day the meter was in service in that month. The day of installation and
 --      the day of removal cannot have 96 slots, so they are not required; without this a meter that was
 --      installed or replaced in the middle of a month would never get a MONTH aggregate and never a bill.]
 CREATE OR ALTER PROCEDURE [dbo].[sp_FinalizeReadings]
@@ -633,7 +633,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §4.2 p.10: historical aggregates per transformer, immutable; UC-17]  Algorithm D
+-- [project.pdf §4.2 p.10: historical aggregates per transformer, immutable]
 -- Computed in #temp tables first, then written in one short transaction (lecture 20-67).
 CREATE OR ALTER PROCEDURE [dbo].[sp_BuildTransformerAggregates]
     @actor_user_id INT,
@@ -765,9 +765,9 @@ END;
 GO
 
 -- [project.pdf §1.4 p.6-7: detailed readings are kept 3 years, or 1 month after a GDPR request;
---  aggregates stay; transformer measurements are kept for ever; UC-08]
+--  aggregates stay; transformer measurements are kept for ever]
 -- Cursor over the meters (each has its own retention). Then the matched packets that nothing points to any more.
--- [AR: the app lock has session scope, because each meter is purged in its own short transaction]
+-- [the app lock has session scope, because each meter is purged in its own short transaction]
 CREATE OR ALTER PROCEDURE [dbo].[sp_PurgeExpiredReadings]
     @actor_user_id INT
 AS

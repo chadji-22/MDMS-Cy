@@ -1,6 +1,6 @@
 <?php
 /**
- * B9 · TSO / DSO / officer · Map of the transformers (with their geofences) and the meters (bonus, project.pdf p.2)
+ * TSO / DSO / officer · Map of the transformers (with their geofences) and the meters (bonus, project.pdf p.2)
  * Leaflet is served from this site (assets/leaflet), so only the background tiles come from outside; without them the
  * rectangles and the points are still drawn. The data comes from /tso/map-data.php.
  */

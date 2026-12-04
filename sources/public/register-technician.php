@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// UC-09, first step: a technician registers and stays PENDING (sp_RegisterTechnician). The three documents follow in
+// Technician registration, first step: a technician registers and stays PENDING (sp_RegisterTechnician). The three documents follow in
 // /account/documents.php; an officer decides.
 require __DIR__ . '/../src/bootstrap.php';
 
@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $problem = Upload::problem('photo', Upload::IMAGE);
     if ($problem !== null)   { $errors[] = 'Photo: ' . $problem; }
 
-    // B10: at most 30 registrations per hour from one address
+    // at most 30 registrations per hour from one address
     if ($errors === [] && Throttle::blocked('register|' . Throttle::client(), 30, 3600)) {
         View::fail(429, 'Too many registrations', 'Too many registrations from this address. Try again later.');
     }

@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   security.sql  -  Build Spec §11
+   security.sql
    Run after every procedure file. Re-runnable.
    If the course server does not let students run a statement here, the script prints why
    and goes on; the script then documents the production setting.
@@ -10,7 +10,7 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 /* ---------------------------------------------------------------------------
-   1. The application can only execute procedures  [project.pdf §IV p.13: unauthorised access; rule R1]
+   1. The application can only execute procedures  [project.pdf §IV p.13: unauthorised access]
       The PHP SQL user is a member of mdms_app. It has EXECUTE on the schema and is DENIED direct
       SELECT / INSERT / UPDATE / DELETE. The procedures still reach the tables through ownership
       chaining (same owner, dbo), so an injected "SELECT * FROM USER_ACCOUNT" fails.
@@ -22,7 +22,7 @@ BEGIN TRY
     GRANT EXECUTE ON SCHEMA::[dbo] TO [mdms_app];
     DENY SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[dbo] TO [mdms_app];
 
-    /* 2. Internal helpers are hidden from the application  [AR: least privilege] */
+    /* 2. Internal helpers are hidden from the application  [least privilege] */
     DENY EXECUTE ON [dbo].[sp__AssertRole]          TO [mdms_app];
     DENY EXECUTE ON [dbo].[sp__SetActor]            TO [mdms_app];
     DENY EXECUTE ON [dbo].[sp__Log]                 TO [mdms_app];

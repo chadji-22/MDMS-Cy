@@ -1,9 +1,9 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   views.sql  -  Build Spec §7 (run after functions.sql)
+   views.sql  -  (run after functions.sql)
    The per-role views are the "interfaces" over the single USER_ACCOUNT table.
    Views are read-only and are used by the stored procedures, never by PHP.
-   [AR: the user views are created WITH ENCRYPTION, as in lab 10 exercise 5]
+   [the user views are created WITH ENCRYPTION, as in lab 10 exercise 5]
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -48,7 +48,7 @@ WHERE role_code IN ('SYSTEM_ADMIN', 'SYSTEM_OFFICER', 'DSO', 'TSO');
 GO
 
 -- [project.pdf §1.1 p.5, §2.3 p.8: a premise with the meter currently in service]
--- v7: district / municipality / parish come from the postal area (3NF), same columns as before.
+-- district / municipality / parish come from the postal area (3NF), same columns as before.
 CREATE OR ALTER VIEW [dbo].[view_PREMISE_METER]
 AS
 SELECT p.premise_id, p.address, p.latitude, p.longitude, p.usage_type, mu.district_name AS district,
@@ -79,7 +79,7 @@ JOIN [dbo].[TRANSFORMER] AS t ON t.transformer_id = m.transformer_id;
 GO
 
 -- [project.pdf §2.2 p.7: the technician sees the jobs and where they are]
--- v7: a job holds a meter OR a premise; the premise of a meter job comes through METER.
+-- a job holds a meter OR a premise; the premise of a meter job comes through METER.
 CREATE OR ALTER VIEW [dbo].[view_OPEN_WORK_ORDER]
 AS
 SELECT w.work_order_id, w.work_type, w.origin, w.description, w.status, w.created_at,

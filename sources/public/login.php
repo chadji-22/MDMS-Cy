@@ -23,7 +23,7 @@ $next = is_string($next) ? $next : '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Csrf::verify();
     $email = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
-    // B10: 5 wrong passwords for one email, or 50 from one address, in 15 minutes -> wait. Counted before the database
+    // 5 wrong passwords for one email, or 50 from one address, in 15 minutes -> wait. Counted before the database
     // is asked and the same for a known and an unknown email, so it tells nobody which accounts exist.
     $keys = ['login|' . strtolower(trim($email)) . '|' . Throttle::client() => 5, 'login-ip|' . Throttle::client() => 50];
     foreach ($keys as $key => $max) {

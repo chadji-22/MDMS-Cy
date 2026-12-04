@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_00_internal.sql  -  Build Spec §9.0
+   procedures_00_internal.sql
    Internal helpers (sp__ prefix, two underscores). PHP never calls them;
    security.sql denies EXECUTE on them to the application role.
    They never open or commit a transaction: they run inside the caller's.
@@ -22,7 +22,7 @@ END;
 GO
 
 -- [project.pdf Κοινές αρχές p.5: log the user who caused each change]
--- [AR: the web application uses one SQL login, so SELECT USER (lab 10) would always be the same;
+-- [the web application uses one SQL login, so SELECT USER (lab 10) would always be the same;
 --      the actor is kept in SESSION_CONTEXT and the audit triggers read it back]
 CREATE OR ALTER PROCEDURE [dbo].[sp__SetActor]
     @user_id   INT,
@@ -99,7 +99,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §4.1 p.9: hierarchy of arbitrary depth; lab 10 Hogwarts_Tree (template T4)]
+-- [project.pdf §4.1 p.9: hierarchy of arbitrary depth; lab 10 Hogwarts_Tree]
 -- #Tree is created by the caller (sp_GetTransformerTree).
 CREATE OR ALTER PROCEDURE [dbo].[sp__WalkTransformerTree]
     @parent_id INT,
@@ -167,7 +167,7 @@ END;
 GO
 
 -- [project.pdf §3.2 p.9: Estimation - a missing value is estimated from its neighbours (2.0 / ? / 2.2 -> 2.1)]
--- Gap step of Algorithm B. Cursor over the missing 15-min slots of one meter; linear interpolation
+-- Gap step of VEE (sp_RunVEE). Cursor over the missing 15-min slots of one meter; linear interpolation
 -- between the reading before and the reading after, both inside [@from, @to].
 -- Slots with no reading on one side are left for a later run.
 CREATE OR ALTER PROCEDURE [dbo].[sp__EstimateGaps]
@@ -289,7 +289,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.1 p.5: district, municipality, parish and postal code of a premise]   (v7, 3NF, 30/11/2026)
+-- [project.pdf §1.1 p.5: district, municipality, parish and postal code of a premise]   (3NF, 30/11/2026)
 -- The postal area of a premise: one postal code = one parish and one municipality, and a municipality is in one
 -- district. A new municipality or postal code is added. A known postal code given with another parish /
 -- municipality / district is refused (50004): the fact is stored once, so it cannot get two different values

@@ -1,12 +1,12 @@
 <?php
 /**
- * B3 · Consumer · Events, consumption threshold and notification preferences
+ * Consumer · Events, consumption threshold and notification preferences
  * [project.pdf §1.2 p.5: where power-quality measurements exist the consumer is told about events such as
  *  undervoltage / overvoltage; §1.2 p.6: the consumer sets consumption thresholds and chooses how to be notified
  *  (email or SMS)]
  * Procedures: sp_GetPremiseEvents, sp_SetPremiseThreshold, sp_GetMyProfile, sp_UpdateMyProfile,
- *             sp_ListMyNotifications (B11: what TR23 recorded for each THRESHOLD_EXCEEDED event).
- * B11: no mail / SMS gateway is connected, so a notification is recorded with status SIMULATED and shown as such here;
+ *             sp_ListMyNotifications (what TR23 recorded for each THRESHOLD_EXCEEDED event).
+ * no mail / SMS gateway is connected, so a notification is recorded with status SIMULATED and shown as such here;
  * it is never reported as sent.
  */
 declare(strict_types=1);

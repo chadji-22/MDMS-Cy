@@ -1,7 +1,7 @@
 <?php
 /**
- * B8 · TSO · Overall picture of the grid at a 15-minute slot
- * [project.pdf §II.Δ p.3; §4.2 p.10; UC-17]   sp_GetGridOverview, sp_RefreshTransformerState (the manual trigger)
+ * TSO · Overall picture of the grid at a 15-minute slot
+ * [project.pdf §II.Δ p.3; §4.2 p.10]   sp_GetGridOverview, sp_RefreshTransformerState (the manual trigger)
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';

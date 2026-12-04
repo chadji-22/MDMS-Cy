@@ -1,17 +1,17 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_10_market.sql  -  Build Spec §9.10: market data for suppliers and aggregators
+   procedures_10_market.sql  -  market data for suppliers and aggregators
    The organization of the actor comes from USER_ACCOUNT.organization_id, never from a parameter.
    A supplier sees only premises with supplier_org_id = its organization; an aggregator only those
    with aggregator_org_id = its organization. No raw rows of single meters are returned.
-   [AR: groups with fewer than 3 meters are suppressed, so no single household can be singled out;
+   [groups with fewer than 3 meters are suppressed, so no single household can be singled out;
         supports §1.4 p.6 "aggregated data is preferred"]
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf §5.1 p.10-11; §5.2 p.11 Day-Ahead: validated data in daily form; UC-18]
+-- [project.pdf §5.1 p.10-11; §5.2 p.11 Day-Ahead: validated data in daily form]
 -- From the final DAY aggregates of the organization's meters, per day and per transformer at @group_level.
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetDayAheadAggregates]
     @actor_user_id       INT,
@@ -67,7 +67,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §5.2 p.11 Intraday: data before VEE is complete, marked as provisional; UC-18]
+-- [project.pdf §5.2 p.11 Intraday: data before VEE is complete, marked as provisional]
 -- Straight from METER_READING (any status except SUSPECT), per 15-min slot and transformer. Window <= 24 h.
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetIntradayProvisional]
     @actor_user_id INT,
@@ -129,7 +129,7 @@ BEGIN
     DECLARE @role VARCHAR(20), @org INT;
     SELECT @role = role_code, @org = organization_id FROM [dbo].[USER_ACCOUNT] WHERE user_id = @actor_user_id;
 
-    SELECT mu.district_name AS district,                                   -- v7: from the postal area
+    SELECT mu.district_name AS district,                                   -- from the postal area
            COUNT(DISTINCT p.user_id) AS customers,
            COUNT(*) AS premises,
            SUM(CASE WHEN p.prosumer_scheme <> 'NONE' THEN 1 ELSE 0 END) AS prosumers,

@@ -1,7 +1,7 @@
 <?php
 /**
- * B7 · DSO · Network reports: voltage, phase unbalance, technical losses
- * [project.pdf §II.Γ p.3; UC-19]   sp_ReportVoltageEvents, sp_ReportPhaseUnbalance, sp_ReportTechnicalLosses
+ * DSO · Network reports: voltage, phase unbalance, technical losses
+ * [project.pdf §II.Γ p.3]   sp_ReportVoltageEvents, sp_ReportPhaseUnbalance, sp_ReportTechnicalLosses
  * Showing a report is a GET. Raising the events writes to the database, so it is a POST with a token.
  */
 declare(strict_types=1);

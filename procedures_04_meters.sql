@@ -1,7 +1,7 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_04_meters.sql  -  Build Spec §9.4: meters
-   METER.status (§4.2): PENDING -> ACTIVE | INACTIVE; ACTIVE <-> INACTIVE;
+   procedures_04_meters.sql  -  meters
+   METER.status: PENDING -> ACTIVE | INACTIVE; ACTIVE <-> INACTIVE;
    ACTIVE -> FAULTY -> ACTIVE; any -> REMOVED (final).
    TR04 (3 certificates), TR08 (level-1 transformer), TR13 (audit) back these procedures.
    ============================================================================ */
@@ -9,7 +9,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf §2.3 p.7: the technician registers the meter they installed; §4.1 p.9 geofence; UC-10]
+-- [project.pdf §2.3 p.7: the technician registers the meter they installed; §4.1 p.9 geofence]
 CREATE OR ALTER PROCEDURE [dbo].[sp_InstallMeter]
     @actor_user_id      INT,
     @work_order_id      INT,
@@ -68,7 +68,7 @@ BEGIN
                 @premise_id, @actor_user_id);
         SET @new_id = SCOPE_IDENTITY();
 
-        -- v7 (3NF): the job now names the new meter, and reaches the premise through it (meter_id -> premise_id)
+        -- 3NF: the job now names the new meter, and reaches the premise through it (meter_id -> premise_id)
         UPDATE [dbo].[WORK_ORDER]
            SET meter_id = @new_id, premise_id = NULL
          WHERE work_order_id = @work_order_id
@@ -87,7 +87,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.3 p.7: calibration certificate, CE declaration, encryption certificate; UC-10]
+-- [project.pdf §2.3 p.7: calibration certificate, CE declaration, encryption certificate]
 CREATE OR ALTER PROCEDURE [dbo].[sp_AddMeterDocument]
     @actor_user_id INT,
     @meter_id      INT,
@@ -132,7 +132,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.3 p.8: the officer confirms the installation; only then is the meter active; UC-10]
+-- [project.pdf §2.3 p.8: the officer confirms the installation; only then is the meter active]
 -- APPROVE: PENDING -> ACTIVE (TR04 checks the 3 certificates). REJECT: PENDING -> INACTIVE.
 CREATE OR ALTER PROCEDURE [dbo].[sp_ConfirmMeter]
     @actor_user_id INT,
@@ -171,7 +171,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.3 p.8: a meter is replaced and the history of the premise is kept; UC-11]
+-- [project.pdf §2.3 p.8: a meter is replaced and the history of the premise is kept]
 -- One transaction: the old meter becomes REMOVED first (one meter in service per premise), then the
 -- new meter is inserted PENDING on the same premise and transformer. The old readings stay.
 CREATE OR ALTER PROCEDURE [dbo].[sp_ReplaceMeter]

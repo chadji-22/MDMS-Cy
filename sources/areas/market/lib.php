@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * The questions of the market area (task B4), shared by the pages and the JSON endpoints so that both follow the same
+ * The questions of the market area (), shared by the pages and the JSON endpoints so that both follow the same
  * rules. The organization is never a parameter: the procedures take it from the account of the logged-in user.
  * [project.pdf §II.Ε p.3-4; §5.1-§5.2 p.10-11]
  */

@@ -1,13 +1,13 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_11_admin.sql  -  Build Spec §9.11: reference data, audit, events, management report
+   procedures_11_admin.sql  -  reference data, audit, events, management report
    New meter types, services and OBIS codes are rows, not schema changes [§IV p.13 future extension].
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- [project.pdf Κοινές αρχές p.5: officers define the meter models; UC-20]
+-- [project.pdf Κοινές αρχές p.5: officers define the meter models]
 CREATE OR ALTER PROCEDURE [dbo].[sp_UpsertMeterType]
     @actor_user_id     INT,
     @meter_type_id     INT = NULL,
@@ -55,7 +55,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf Κοινές αρχές p.5: officers define the service types and their fees; UC-20]
+-- [project.pdf Κοινές αρχές p.5: officers define the service types and their fees]
 -- The seeded names HISTORICAL_ACCESS and METER_CHECK cannot be renamed: the procedures look them up by name.
 CREATE OR ALTER PROCEDURE [dbo].[sp_UpsertServiceType]
     @actor_user_id   INT,
@@ -242,7 +242,7 @@ BEGIN
            e.meter_id, m.serial_number, e.transformer_id, t.name AS transformer_name, e.packet_id,
            (SELECT MAX(w.work_order_id) FROM [dbo].[WORK_ORDER] AS w WHERE w.event_id = e.event_id) AS work_order_id
     FROM [dbo].[EVENT] AS e
-    JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type          -- v7: severity per event type
+    JOIN [dbo].[EVENT_TYPE] AS et ON et.event_type = e.event_type          -- severity per event type
     LEFT JOIN [dbo].[METER] AS m ON m.meter_id = e.meter_id
     LEFT JOIN [dbo].[TRANSFORMER] AS t ON t.transformer_id = e.transformer_id
     WHERE (@event_type IS NULL OR e.event_type = @event_type)

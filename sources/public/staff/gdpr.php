@@ -60,7 +60,7 @@ if ($isPost && $error === null) {
 
     try {
         if ($decision === 'EXECUTE') {
-            // [project.pdf §1.4 p.6-7] Algorithm F: anonymize / cut the detailed readings to 1 month, in one transaction
+            // [project.pdf §1.4 p.6-7] anonymize / cut the detailed readings to 1 month, in one transaction
             if (filter_input(INPUT_POST, 'confirm_execute') !== '1') {
                 View::fail(400, 'Confirmation required', 'Tick the confirmation box to execute the request.');
             }

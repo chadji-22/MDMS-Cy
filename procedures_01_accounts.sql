@@ -1,6 +1,6 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
-   procedures_01_accounts.sql  -  Build Spec §9.1: accounts, login, staff, technicians
+   procedures_01_accounts.sql  -  accounts, login, staff, technicians
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -97,7 +97,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §1.1 p.5: a consumer registers without pre-approval; UC-01]
+-- [project.pdf §1.1 p.5: a consumer registers without pre-approval]
 CREATE OR ALTER PROCEDURE [dbo].[sp_RegisterConsumer]
     @email        VARCHAR(255),
     @password     NVARCHAR(128),
@@ -129,7 +129,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.1 p.7: a technician registers and waits for approval; UC-09]
+-- [project.pdf §2.1 p.7: a technician registers and waits for approval]
 CREATE OR ALTER PROCEDURE [dbo].[sp_RegisterTechnician]
     @email      VARCHAR(255),
     @password   NVARCHAR(128),
@@ -226,7 +226,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf Κοινές αρχές p.5: officers are created by the administrator; UC-20]
+-- [project.pdf Κοινές αρχές p.5: officers are created by the administrator]
 CREATE OR ALTER PROCEDURE [dbo].[sp_CreateStaffUser]
     @actor_user_id INT,
     @email         VARCHAR(255),
@@ -326,7 +326,7 @@ BEGIN
 END;
 GO
 
--- [AR: account management] The last active administrator cannot be deactivated.
+-- [account management] The last active administrator cannot be deactivated.
 CREATE OR ALTER PROCEDURE [dbo].[sp_SetUserActive]
     @actor_user_id INT,
     @user_id       INT,
@@ -393,7 +393,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.1 p.7: the technician uploads identity, licence and training documents; UC-09]
+-- [project.pdf §2.1 p.7: the technician uploads identity, licence and training documents]
 CREATE OR ALTER PROCEDURE [dbo].[sp_AddTechnicianDocument]
     @actor_user_id INT,
     @doc_type      VARCHAR(40),
@@ -472,7 +472,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.1 p.7: the technician follows the documents they sent; UC-09]
+-- [project.pdf §2.1 p.7: the technician follows the documents they sent]
 -- file_path is for the application only (it finds the stored file); the page does not show it.
 CREATE OR ALTER PROCEDURE [dbo].[sp_ListMyDocuments]
     @actor_user_id INT
@@ -490,7 +490,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf Κοινές αρχές p.5: the officer checks documents and records the result; UC-09, UC-10]
+-- [project.pdf Κοινές αρχές p.5: the officer checks documents and records the result]
 CREATE OR ALTER PROCEDURE [dbo].[sp_DecideDocument]
     @actor_user_id INT,
     @document_id   INT,
@@ -576,7 +576,7 @@ BEGIN
 END;
 GO
 
--- [project.pdf §2.1 p.7: the officer approves, rejects or suspends a technician; UC-09]
+-- [project.pdf §2.1 p.7: the officer approves, rejects or suspends a technician]
 -- PENDING -> APPROVED | REJECTED;  APPROVED <-> SUSPENDED.  Approval needs the 3 documents approved and not expired.
 CREATE OR ALTER PROCEDURE [dbo].[sp_DecideTechnician]
     @actor_user_id      INT,
@@ -665,7 +665,7 @@ BEGIN
         THROW 50004, 'Invalid input: date, start and end are required and the end must be after the start.', 1;
     IF @avail_date < CAST(SYSUTCDATETIME() AS DATE)
         THROW 50004, 'Invalid input: the date cannot be in the past.', 1;
-    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- v7: DISTRICT table
+    IF @district IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[DISTRICT] WHERE district_name = @district)   -- DISTRICT table
         THROW 50004, 'Invalid input: the district must be one of the 6 districts.', 1;
 
     BEGIN TRY

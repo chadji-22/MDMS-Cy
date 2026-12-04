@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Helpers shared by the consumer pages (task B3). Outside the web root; every page includes it after bootstrap.php.
+ * Helpers shared by the consumer pages (). Outside the web root; every page includes it after bootstrap.php.
  * Nothing here talks to the database except through Mdms\Db (stored procedures only), and nothing prints a value
  * without Mdms\View::h().
  *
