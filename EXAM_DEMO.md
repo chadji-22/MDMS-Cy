@@ -11,7 +11,7 @@ sqlcmd -S "mssql.cs.ucy.ac.cy\SQL2025" -U <login> -d <database> -C -I -b -i sql/
 
 All times are UTC. Both course databases (SQL2025 and 2022) were rebuilt and seeded again on **8/12/2026 (UTC)** for the
 2nd submission (final refinement: monthly totals stay visible after GDPR); the dates below are from that run.
-Row count after the seed: **17,483** on both servers.
+Row count after the seed: **17,481** on both servers.
 The state is valid until **29/12**, when the technicians' availability ends. The ids are the same on both servers.
 If you seed **your own** database on another day, the ids stay the same but the dates move: use the dates the seed prints at the end (section 7), not the ones below.
 
