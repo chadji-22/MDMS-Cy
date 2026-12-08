@@ -1,6 +1,7 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
    create.sql  -  Relational schema of MDMS-Cy, Final Schema (T-SQL, Microsoft SQL Server 2022/2025)
+   Final refinement 12/2026: aggregates visible after GDPR (CK_USER_ACCOUNT_anonymized no longer closes the account).
 
    Design (normalized to 3NF, lectures 21-24):
      * ONE table for every person (USER_ACCOUNT) + ROLE, as agreed with the instructor. Role-specific columns
@@ -169,7 +170,7 @@ CREATE TABLE dbo.USER_ACCOUNT (
     approval_status  VARCHAR(20)        NOT NULL  CONSTRAINT DF_USER_ACCOUNT_approval_status DEFAULT 'APPROVED',  -- technicians start PENDING [§2.1 p.7]
     is_active        BIT                NOT NULL  CONSTRAINT DF_USER_ACCOUNT_is_active DEFAULT 1,
     created_at       DATETIME2(0)       NOT NULL  CONSTRAINT DF_USER_ACCOUNT_created_at DEFAULT SYSUTCDATETIME(),
-    anonymized_at    DATETIME2(0)       NULL,                     -- right to be forgotten executed [§1.4 p.6]
+    anonymized_at    DATETIME2(0)       NULL,                     -- right to be forgotten executed: personal data erased, login kept [§1.4 p.6]
     -- consumer only  [§1.1 p.5 bank details; §1.2 p.6 notification preferences]
     iban             VARCHAR(34)        NULL,
     notify_email     BIT                NOT NULL  CONSTRAINT DF_USER_ACCOUNT_notify_email DEFAULT 1,
@@ -191,7 +192,8 @@ CREATE TABLE dbo.USER_ACCOUNT (
     CONSTRAINT CK_USER_ACCOUNT_not_technician CHECK (role_code = 'TECHNICIAN' OR (birth_date IS NULL AND photo_path IS NULL AND specialty IS NULL)),
     CONSTRAINT CK_USER_ACCOUNT_organization CHECK ((role_code IN ('SUPPLIER', 'AGGREGATOR') AND organization_id IS NOT NULL) OR (role_code NOT IN ('SUPPLIER', 'AGGREGATOR') AND organization_id IS NULL)),
     CONSTRAINT CK_USER_ACCOUNT_iban CHECK (role_code = 'CONSUMER' OR iban IS NULL),
-    CONSTRAINT CK_USER_ACCOUNT_anonymized CHECK (anonymized_at IS NULL OR is_active = 0)   -- forgotten users cannot log in [§1.4 p.6]
+    -- final refinement 12/2026: a forgotten consumer keeps the login (email + password) to see the bills and totals [§1.4 p.6-7]
+    CONSTRAINT CK_USER_ACCOUNT_anonymized CHECK (anonymized_at IS NULL OR role_code = 'CONSUMER')   -- only consumers file GDPR requests
 );
 GO
 

@@ -1,6 +1,7 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
    procedures_02_consumer.sql  -  premises and consumption
+   Final refinement 12/2026: aggregates visible after GDPR (sp_GetPremiseAggregates uses fn_CanViewAggregates).
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -294,7 +295,9 @@ END;
 GO
 
 -- [project.pdf §1.2 p.6: totals per day, month and year]
--- Final aggregates only. The same access rule as the readings: an aggregate does not change who may see what.
+-- Final aggregates only. Final refinement 12/2026: aggregates visible after GDPR. Their own access rule,
+-- fn_CanViewAggregates: MONTH / YEAR totals of the consumer's meters always; DAY totals as the readings
+-- (current month free, earlier days bought) but without the retention cut, which applies to raw readings only.
 CREATE OR ALTER PROCEDURE [dbo].[sp_GetPremiseAggregates]
     @actor_user_id INT,
     @premise_id    INT,
@@ -326,8 +329,8 @@ BEGIN
                OR EXISTS (SELECT 1 FROM [dbo].[AGGREGATE] AS x
                           WHERE x.meter_id = m.meter_id AND x.period_type = @period_type
                             AND x.period_start >= @from AND x.period_start < @to))
-          AND [dbo].[fn_CanViewReadings](@actor_user_id, m.meter_id, @from, @to) = 0)
-        THROW 50008, 'Access to past data is not bought for this period, or the period is outside the retention time.', 1;
+          AND [dbo].[fn_CanViewAggregates](@actor_user_id, m.meter_id, @period_type, @from, @to) = 0)
+        THROW 50008, 'Access to past daily totals is not bought for this period.', 1;
 
     SELECT a.period_type, a.period_start, a.obis_code, SUM(a.[value]) AS [value], SUM(a.sample_count) AS sample_count
     FROM [dbo].[METER] AS m

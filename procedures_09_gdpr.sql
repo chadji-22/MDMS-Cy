@@ -4,6 +4,8 @@
    GDPR_REQUEST.status (§4.2): SUBMITTED -> UNDER_REVIEW -> PRE_APPROVED -> APPROVED -> EXECUTED;
    SUBMITTED | UNDER_REVIEW | PRE_APPROVED -> REJECTED.
    TR17 writes one AUDIT_LOG row per stage: these rows are the review history.
+   Final refinement 12/2026: aggregates visible after GDPR. The right to be forgotten no longer closes the
+   account: the consumer keeps the login and still sees the bills and the monthly / yearly totals.
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -117,9 +119,14 @@ GO
 
 -- [project.pdf §1.4 p.6-7: an approved request is carried out]  one transaction
 -- RETENTION_REDUCTION : the meter keeps 1 month of detailed readings; older ones are purged; aggregates stay.
--- RIGHT_TO_BE_FORGOTTEN: the account is anonymized and can no longer log in; the detailed readings of the
---   user's meters are cut to 1 month. Kept on purpose: bills, payments, aggregates, events, audit log,
---   and the premise row (it now points to an anonymous user).
+-- RIGHT_TO_BE_FORGOTTEN (final refinement 12/2026):
+--   erased  : full name (replaced by 'FORGOTTEN USER'), phone, IBAN, the e-mail / SMS notification flags,
+--             the consumption thresholds and the recipients stored on past notifications;
+--             the detailed 15-min readings of every meter of the user are cut to 1 month (retention 1 month).
+--   kept    : the e-mail and the password, because the e-mail is the login name: the account stays ACTIVE so
+--             the consumer can still log in and see the bills and the monthly / yearly totals;
+--             bills, payments, aggregates, events, audit log and the premise row.
+--   anonymized_at records when the request was carried out (TR10 logs ANONYMIZE, without any personal value).
 CREATE OR ALTER PROCEDURE [dbo].[sp_ExecuteGdprRequest]
     @actor_user_id   INT,
     @gdpr_request_id INT
@@ -139,8 +146,6 @@ BEGIN
     IF @type IS NULL
         THROW 50001, 'GDPR request not found.', 1;
 
-    DECLARE @salt VARBINARY(16) = CRYPT_GEN_RANDOM(16);
-    DECLARE @random_password NVARCHAR(128) = CONVERT(NVARCHAR(128), CRYPT_GEN_RANDOM(32), 2);   -- nobody knows it
     DECLARE @comment NVARCHAR(500);
 
     BEGIN TRY
@@ -159,15 +164,12 @@ BEGIN
         END
         ELSE
         BEGIN
-            -- 1. anonymize the account (TR10 logs ANONYMIZE; no personal value is written to the log)
+            -- 1. erase the personal data that is not needed (TR10 logs ANONYMIZE; no personal value is logged).
+            --    email, password and is_active stay: the e-mail is the login, so the consumer can still log in.
             UPDATE [dbo].[USER_ACCOUNT]
-               SET email = 'forgotten_' + CAST(user_id AS VARCHAR(12)) + '@anon.invalid',
-                   full_name = N'FORGOTTEN USER',
+               SET full_name = N'FORGOTTEN USER',
                    phone = NULL, iban = NULL,
-                   password_salt = @salt,
-                   password_hash = [dbo].[fn_HashPassword](@random_password, @salt),
                    notify_email = 0, notify_sms = 0,
-                   is_active = 0,
                    anonymized_at = SYSUTCDATETIME()
              WHERE user_id = @user_id AND anonymized_at IS NULL;
 

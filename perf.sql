@@ -70,14 +70,14 @@ FROM [dbo].[USER_ACCOUNT] WHERE is_active = 1 AND anonymized_at IS NULL AND emai
 -- open bills with something left to pay (paid 0.01 inside a rolled-back transaction)
 SELECT ROW_NUMBER() OVER (ORDER BY v.bill_id) AS rn, v.bill_id, v.user_id INTO #open_bills
 FROM [dbo].[view_BILL_BALANCE] AS v JOIN [dbo].[USER_ACCOUNT] AS u ON u.user_id = v.user_id
-WHERE v.status IN ('ISSUED', 'PARTIALLY_PAID', 'OVERDUE') AND v.remaining >= 0.01 AND u.is_active = 1;   -- not a forgotten user
+WHERE v.status IN ('ISSUED', 'PARTIALLY_PAID', 'OVERDUE') AND v.remaining >= 0.01 AND u.is_active = 1 AND u.anonymized_at IS NULL;   -- not a forgotten user
 -- the bill list is for supplier users (aggregators see aggregates only)
 SELECT ROW_NUMBER() OVER (ORDER BY user_id) AS rn, user_id INTO #supplier_users
 FROM [dbo].[USER_ACCOUNT] WHERE role_code = 'SUPPLIER' AND is_active = 1;
 -- consumer + premise pairs for a service request
 SELECT ROW_NUMBER() OVER (ORDER BY p.premise_id) AS rn, p.premise_id, p.user_id INTO #requests
 FROM [dbo].[PREMISE] AS p JOIN [dbo].[USER_ACCOUNT] AS u ON u.user_id = p.user_id
-WHERE u.is_active = 1;                                                     -- not a forgotten user
+WHERE u.is_active = 1 AND u.anonymized_at IS NULL;                         -- not a forgotten user
 DECLARE @n_premises INT = (SELECT COUNT(*) FROM #premises), @n_tech INT = (SELECT COUNT(*) FROM #technicians),
         @n_org INT = (SELECT COUNT(*) FROM #org_users), @n_meters INT = (SELECT COUNT(*) FROM #meters),
         @n_tr INT = (SELECT COUNT(*) FROM #transformers), @n_logins INT = (SELECT COUNT(*) FROM #logins),

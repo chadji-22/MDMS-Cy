@@ -137,7 +137,7 @@ if ($id === null):
             <?= Csrf::field() ?>
             <?php if ($request['status'] === 'APPROVED'): ?>
                 <p><?= $request['request_type'] === 'RIGHT_TO_BE_FORGOTTEN'
-                    ? 'Executing anonymizes the account (it can no longer log in) and deletes its detailed readings older than 1 month. Bills, payments and aggregates are kept.'
+                    ? 'Executing erases the personal data of the account (name, phone, IBAN, alerts, thresholds) and deletes its detailed readings older than 1 month. The e-mail and password stay, so the consumer can still log in and see the bills and the monthly / yearly totals. Bills, payments and aggregates are kept.'
                     : 'Executing sets the retention of the meter to 1 month and deletes its detailed readings older than that. Aggregates are kept.' ?>
                     This cannot be undone.</p>
                 <label class="check"><input type="checkbox" name="confirm_execute" value="1" required> I confirm the execution</label>

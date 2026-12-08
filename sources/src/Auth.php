@@ -41,8 +41,8 @@ final class Auth
 
     /**
      * Checks the password with sp_Login and, if right, opens the session.
-     * Throws DbError (category LOGIN, 50006) for a wrong password, an unknown email, an inactive or an anonymised
-     * user: the database gives the same message for all of them on purpose.
+     * Throws DbError (category LOGIN, 50006) for a wrong password, an unknown email or an inactive user: the
+     * database gives the same message for all of them on purpose. A forgotten (GDPR) consumer can still log in.
      *
      * @return array<string,mixed> the user as it is kept in the session
      */

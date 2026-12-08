@@ -1,0 +1,21 @@
+server db utc_now
+------ -- -------
+ntheva ichara09 2026-12-08 22:16:28.5097812
+
+gdpr_request_id request_type status user_id
+--------------- ------------ ------ -------
+1 RETENTION_REDUCTION EXECUTED 20
+2 RIGHT_TO_BE_FORGOTTEN EXECUTED 21
+3 RIGHT_TO_BE_FORGOTTEN PRE_APPROVED 24
+
+user_id email full_name is_active anonymized_at
+------- ----- --------- --------- -------------
+20 consumer9@example.cy Μιχάλης Πέτρου 1 NULL
+21 forgotten_21@anon.invalid FORGOTTEN USER 0 2026-12-03 14:48:12
+24 consumer11@example.cy Ραφαήλ Αθανασίου 1 NULL
+
+name size_mb used_mb max_mb
+---- ------- ------- ------
+ichara09_Data 25.00 23.19 27.00
+ichara09_Log 12.00 0.63 12.00
+

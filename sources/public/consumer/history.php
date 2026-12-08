@@ -4,7 +4,8 @@
  * [project.pdf §1.2 p.6: the current month is free; data of earlier months needs an extra charge; what can be bought is
  *  limited by the retention period of the consumer's data (3 years, or 1 month after an approved GDPR request, §1.4 p.6-7)]
  * Procedures: sp_GetHistoricalAccessQuote, sp_BuyHistoricalAccess, sp_GetMyBillsAndPayments (the purchases made).
- * The access rule itself is fn_CanViewReadings, applied inside sp_GetPremiseReadings / sp_GetPremiseAggregates.
+ * The access rules: fn_CanViewReadings (raw readings, sp_GetPremiseReadings) and fn_CanViewAggregates (totals,
+ * sp_GetPremiseAggregates). Final refinement 12/2026: aggregates visible after GDPR; monthly / yearly totals are free.
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
@@ -68,7 +69,8 @@ if ($error) {
 ?>
 <p>The readings of the <strong>current month</strong> are free. Earlier months are a paid service, per meter and per
   month, and only for data the system still keeps: raw 15-minute readings are kept 3 years, or 1 month after an approved
-  request to reduce retention.</p>
+  GDPR request. Your <strong>monthly and yearly totals</strong> are always free and stay visible after a GDPR request;
+  only the raw 15-minute data (and the daily totals of earlier months) is limited.</p>
 
 <form method="get" action="<?= View::base() ?>/consumer/history.php" class="filters">
   <label>Premise <select name="premise_id"><?= C\premiseOptions($premiseId) ?></select></label>

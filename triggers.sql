@@ -4,6 +4,7 @@
    Guard triggers  : RAISERROR('[51xxx] ...', 16, 1); ROLLBACK TRANSACTION; RETURN;   (lecture 18)
    Audit triggers  : INSERT INTO AUDIT_LOG ... FROM inserted / deleted                (lab 10)
    The actor comes from SESSION_CONTEXT (set by sp__SetActor).
+   Final refinement 12/2026: aggregates visible after GDPR (TR10 keeps auditing a forgotten consumer's later changes).
    Every trigger works on inserted / deleted as sets; only TR09 uses a cursor.
    ============================================================================ */
 SET ANSI_NULLS ON;
@@ -368,7 +369,8 @@ BEGIN
         UNION ALL
         SELECT i.user_id, 'PASSWORD_CHANGE', NULL, NULL, N'password changed'
         FROM inserted AS i JOIN deleted AS d ON d.user_id = i.user_id
-        WHERE d.password_hash <> i.password_hash AND i.anonymized_at IS NULL
+        WHERE d.password_hash <> i.password_hash
+          AND NOT (d.anonymized_at IS NULL AND i.anonymized_at IS NOT NULL)   -- the erasure itself is logged as ANONYMIZE
         UNION ALL
         SELECT i.user_id, 'PROFILE_CHANGE', NULL, NULL,
                STUFF(CASE WHEN d.email <> i.email THEN N', email changed' ELSE N'' END
@@ -378,7 +380,7 @@ BEGIN
                    + CASE WHEN d.notify_email <> i.notify_email OR d.notify_sms <> i.notify_sms THEN N', notification preferences changed' ELSE N'' END,
                      1, 2, N'')
         FROM inserted AS i JOIN deleted AS d ON d.user_id = i.user_id
-        WHERE i.anonymized_at IS NULL
+        WHERE NOT (d.anonymized_at IS NULL AND i.anonymized_at IS NOT NULL)  -- the erasure itself is logged as ANONYMIZE
           AND (d.email <> i.email OR d.full_name <> i.full_name
                OR ISNULL(d.phone, '') <> ISNULL(i.phone, '') OR ISNULL(d.iban, '') <> ISNULL(i.iban, '')
                OR d.notify_email <> i.notify_email OR d.notify_sms <> i.notify_sms)

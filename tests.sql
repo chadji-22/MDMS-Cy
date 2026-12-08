@@ -6,6 +6,7 @@
    Expected errors are caught and compared with the error catalog (§5):
      50001-50008 = THROW in procedures;  '[51001]'..'[51012]' = guard triggers.
    The procedures also return their normal result sets; read the summary at the end.
+   Final refinement 12/2026: aggregates visible after GDPR (test I1 changed, section O added).
    ============================================================================ */
 SET NOCOUNT ON;
 GO
@@ -457,11 +458,12 @@ BEGIN TRY
 END TRY
 BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('E4 login with a NULL password -> 50006', CASE WHEN ERROR_NUMBER() = 50006 THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
 SELECT TOP (1) @email = email FROM [dbo].[USER_ACCOUNT] WHERE anonymized_at IS NOT NULL ORDER BY user_id;
+-- final refinement 12/2026: a forgotten (GDPR) consumer keeps the login, to see the bills and the totals
 BEGIN TRY
     EXEC [dbo].[sp_Login] @email, @pw;
-    INSERT INTO #results VALUES ('E5 login of an anonymized user -> 50006', 'FAIL', N'no error');
+    INSERT INTO #results VALUES ('E5 login of a forgotten (GDPR) consumer still works', CASE WHEN @email IS NOT NULL THEN 'PASS' ELSE 'FAIL' END, @email);
 END TRY
-BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('E5 login of an anonymized user -> 50006', CASE WHEN ERROR_NUMBER() = 50006 THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
+BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('E5 login of a forgotten (GDPR) consumer still works', 'FAIL', LEFT(ERROR_MESSAGE(), 400)); END CATCH
 
 /* ===========================================================================
    F. VEE: the two examples of project.pdf, on meter 5, three days before the imported data
@@ -605,8 +607,9 @@ BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('H4 recurs
    =========================================================================== */
 SELECT TOP (1) @uid = user_id FROM [dbo].[USER_ACCOUNT] WHERE anonymized_at IS NOT NULL ORDER BY user_id;
 INSERT INTO #results
-SELECT 'I1 forgotten user: anonymized, inactive, bills and aggregates kept, retention 1 month',
-       CASE WHEN u.full_name = N'FORGOTTEN USER' AND u.is_active = 0 AND u.phone IS NULL AND u.iban IS NULL
+SELECT 'I1 forgotten user: personal data erased, login kept (active), bills and aggregates kept, retention 1 month',
+       CASE WHEN u.full_name = N'FORGOTTEN USER' AND u.is_active = 1 AND u.phone IS NULL AND u.iban IS NULL
+                 AND u.email NOT LIKE '%@anon.invalid' AND u.notify_email = 0 AND u.notify_sms = 0
                  AND EXISTS (SELECT 1 FROM [dbo].[BILL] AS b WHERE b.user_id = u.user_id)
                  AND EXISTS (SELECT 1 FROM [dbo].[AGGREGATE] AS a JOIN [dbo].[METER] AS m ON m.meter_id = a.meter_id
                              JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id WHERE p.user_id = u.user_id)
@@ -964,6 +967,220 @@ BEGIN TRY
 END TRY
 BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO #results VALUES ('N9b retention request with user AND meter -> 547 (CK_GDPR_REQUEST_target)', CASE WHEN ERROR_NUMBER() = 547 AND ERROR_MESSAGE() LIKE '%CK_GDPR_REQUEST_target%' THEN 'PASS' ELSE 'FAIL' END, LEFT(ERROR_MESSAGE(), 400)); END CATCH
 DROP TABLE #nwo, #npr;
+
+/* ===========================================================================
+   O. Final refinement 12/2026: aggregates visible after GDPR   [§1.2 p.6; §1.4 p.6-7]
+      Fixture, built inside ONE transaction that is rolled back at the end: a new consumer whose meter has
+      2 finalized days of the month before last (older than 1 month: DAY + MONTH totals, a bill, 2 payments,
+      bought access to that month) and 1 raw day yesterday (inside the last month).
+      RETENTION_REDUCTION and RIGHT_TO_BE_FORGOTTEN each run after a savepoint and are undone back to it.
+      Results go to a table variable first: a ROLLBACK does not undo table variables.
+   =========================================================================== */
+DECLARE @ores TABLE (seq INT IDENTITY(1,1), test VARCHAR(120), result VARCHAR(4), detail NVARCHAR(400));
+DECLARE @oc INT, @op INT, @om INT, @og INT, @obill INT, @oamt DECIMAL(12,2), @ohalf DECIMAL(12,2), @otype INT,
+        @od_last DATE = EOMONTH(@today, -2), @od_first DATE, @ot0 DATETIME2(0), @oy0 DATETIME2(0), @ojson NVARCHAR(MAX),
+        @o_mfrom DATETIME2(0), @o_mto DATETIME2(0), @o_kind VARCHAR(30), @o_err INT, @o_rows INT, @o_drows INT,
+        @o_tot DECIMAL(20,4), @o_tot_before DECIMAL(20,4), @o_rows_before INT, @o_old INT, @o_new INT, @o_new_before INT,
+        @o_bills_before NVARCHAR(200), @o_bills NVARCHAR(200), @o_ok BIT, @o_i INT, @o_y INT, @o_mo INT;
+SET @od_first = DATEADD(DAY, -1, @od_last);
+SET @ot0 = CAST(@od_first AS DATETIME2(0));
+SET @oy0 = CAST(DATEADD(DAY, -1, @today) AS DATETIME2(0));                       -- yesterday: inside the last month
+SET @o_mfrom = DATEADD(MONTH, -13, CAST(DATEFROMPARTS(YEAR(@today), MONTH(@today), 1) AS DATETIME2(0)));   -- 13+ months
+SET @o_mto = DATEADD(DAY, 1, CAST(@today AS DATETIME2(0)));
+SELECT @otype = meter_type_id FROM [dbo].[METER_TYPE] WHERE type_name = 'Single-Phase 1x60A';
+CREATE TABLE #oagg (period_type VARCHAR(12), period_start DATETIME2(0), obis_code VARCHAR(20), [value] DECIMAL(20,4), sample_count INT);
+CREATE TABLE #ord (reading_timestamp DATETIME2(0), obis_code VARCHAR(20), energy DECIMAL(20,4), [value] DECIMAL(20,4), status VARCHAR(20), meter_id INT);
+CREATE TABLE #olog (user_id INT, role_code VARCHAR(20), full_name NVARCHAR(150), approval_status VARCHAR(20), organization_id INT);
+CREATE TABLE #ogs (gdpr_request_id INT, status VARCHAR(20));
+CREATE TABLE #ogx (gdpr_request_id INT, status VARCHAR(20), readings_deleted INT);
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+    -- fixture: consumer, premise, installed + confirmed meter in service since before the first data day
+    EXEC [dbo].[sp_RegisterConsumer] 'gdpr.test@example.cy', @pw, N'GDPR Test', '99400901', 'CY38002001280000001200527610', 1, 1;
+    SELECT @oc = user_id FROM [dbo].[USER_ACCOUNT] WHERE email = 'gdpr.test@example.cy';
+    EXEC [dbo].[sp_AddPremise] @oc, N'TEST premise O (tests.sql)', 35.091, 33.261, 'RESIDENTIAL', N'Λευκωσία', N'Στρόβολος', N'Τεστ', '2000', 'NONE', @sup1;
+    SELECT @op = premise_id FROM [dbo].[PREMISE] WHERE user_id = @oc;
+    EXEC [dbo].[sp_CreateWorkOrder] @off1, 'INSTALLATION', @op, NULL, NULL, N'tests.sql O fixture', NULL, NULL;
+    SELECT @wo = MAX(work_order_id) FROM [dbo].[WORK_ORDER] WHERE premise_id = @op;
+    SET @s = DATEADD(HOUR, 14, CAST(@visit AS DATETIME2(0)));  SET @e = DATEADD(HOUR, 1, @s);
+    EXEC [dbo].[sp_AssignWorkOrder] @off1, @wo, @tech1, @s, @e;
+    EXEC [dbo].[sp_AcceptWorkOrder] @tech1, @wo;
+    EXEC [dbo].[sp_StartWorkOrder]  @tech1, @wo;
+    EXEC [dbo].[sp_InstallMeter] @tech1, @wo, 'SN-TEST-0901', 'NET-TEST-0901', 'FW-1.0.0', 'NB_IOT', 35.091, 33.261, @otype, NULL, NULL;
+    SELECT @om = meter_id FROM [dbo].[METER] WHERE serial_number = 'SN-TEST-0901';
+    EXEC [dbo].[sp_AddMeterDocument] @tech1, @om, 'CALIBRATION_CERT', 'CAL-T901', '2026-01-01', '2031-01-01', '/uploads/meters/t901_cal.pdf';
+    EXEC [dbo].[sp_AddMeterDocument] @tech1, @om, 'CE_DECLARATION',   'CE-T901',  '2026-01-01', NULL,         '/uploads/meters/t901_ce.pdf';
+    EXEC [dbo].[sp_AddMeterDocument] @tech1, @om, 'ENCRYPTION_CERT',  'ENC-T901', '2026-01-01', '2028-01-01', '/uploads/meters/t901_enc.pdf';
+    WHILE EXISTS (SELECT 1 FROM [dbo].[DOCUMENT] WHERE meter_id = @om AND approval_status = 'PENDING')
+    BEGIN
+        SELECT TOP (1) @doc = document_id FROM [dbo].[DOCUMENT] WHERE meter_id = @om AND approval_status = 'PENDING' ORDER BY document_id;
+        EXEC [dbo].[sp_DecideDocument] @off2, @doc, 'APPROVED', NULL;
+    END
+    EXEC [dbo].[sp_ConfirmMeter] @off2, @om, 'APPROVE', N'tests.sql O';
+    EXEC [dbo].[sp__SetActor] @admin, 'TESTS';                                     -- same direct write as the exam seed
+    UPDATE [dbo].[METER]
+       SET installed_at = DATEADD(HOUR, 9,  CAST(DATEADD(DAY, -1, @od_first) AS DATETIME2(0))),
+           activated_at = DATEADD(HOUR, 13, CAST(DATEADD(DAY, -1, @od_first) AS DATETIME2(0)))
+     WHERE meter_id = @om;
+
+    -- 2 old days + yesterday of packets (Appendix format); the old days are validated and finalized
+    SET @o_i = 0;
+    WHILE @o_i < 2
+    BEGIN
+        WITH d AS (SELECT v FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS x(v)),
+        slots AS (SELECT TOP (96) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1 AS n FROM d AS a CROSS JOIN d AS b),
+        reg AS (SELECT n, DATEADD(MINUTE, 15 * n, CASE @o_i WHEN 0 THEN @ot0 ELSE DATEADD(DAY, 1, @ot0) END) AS ts,
+                       1000.0 + 24.0 * @o_i + 0.25 * (n + 1) AS r180 FROM slots)
+        SELECT @ojson = N'[' + STRING_AGG(CAST(CONCAT(
+                   N'{"Meter_Network_ID":"NET-TEST-0901","Transmission_Timestamp":"', CONVERT(VARCHAR(19), DATEADD(MINUTE, 2, ts), 126),
+                   N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":-85,"Telemetry_Payload":[{"obis":"1.8.0","value":',
+                   CAST(r180 AS DECIMAL(18,4)), N',"unit":"kWh"}]}') AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY n) + N']'
+        FROM reg;
+        EXEC [dbo].[sp_IngestTelemetryBatch] @off1, @ojson;
+        SET @o_i += 1;
+    END
+    EXEC [dbo].[sp_RunVEE] @off1, @ot0, DATEADD(MINUTE, -15, DATEADD(DAY, 2, @ot0)), @om;
+    EXEC [dbo].[sp_FinalizeReadings] @off1, @od_first, @om;
+    EXEC [dbo].[sp_FinalizeReadings] @off1, @od_last, @om;                       -- last day of the month: MONTH total
+    WITH d AS (SELECT v FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS x(v)),
+    slots AS (SELECT TOP (96) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1 AS n FROM d AS a CROSS JOIN d AS b),
+    reg AS (SELECT n, DATEADD(MINUTE, 15 * n, @oy0) AS ts, 2000.0 + 0.25 * (n + 1) AS r180 FROM slots)
+    SELECT @ojson = N'[' + STRING_AGG(CAST(CONCAT(
+               N'{"Meter_Network_ID":"NET-TEST-0901","Transmission_Timestamp":"', CONVERT(VARCHAR(19), DATEADD(MINUTE, 2, ts), 126),
+               N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":-85,"Telemetry_Payload":[{"obis":"1.8.0","value":',
+               CAST(r180 AS DECIMAL(18,4)), N',"unit":"kWh"}]}') AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY n) + N']'
+    FROM reg;
+    EXEC [dbo].[sp_IngestTelemetryBatch] @off1, @ojson;
+
+    -- the bill of that month, paid in 2 instalments; access to that month bought (before any GDPR request)
+    SET @o_y = YEAR(@od_last);  SET @o_mo = MONTH(@od_last);
+    EXEC [dbo].[sp_IssueMonthlyBills] @sup1_user, @o_y, @o_mo, NULL;
+    SELECT @obill = bill_id, @oamt = amount FROM [dbo].[BILL]
+    WHERE premise_id = @op AND period_start = DATEFROMPARTS(YEAR(@od_last), MONTH(@od_last), 1) AND status <> 'CANCELLED';
+    SET @ohalf = ROUND(@oamt / 2, 2);
+    EXEC [dbo].[sp_PayBill] @oc, @obill, @ohalf, 'CARD', 'TXN-TEST-O1';
+    SET @oamt = @oamt - @ohalf;
+    EXEC [dbo].[sp_PayBill] @oc, @obill, @oamt, 'BANK_TRANSFER', 'TXN-TEST-O2';
+    EXEC [dbo].[sp_BuyHistoricalAccess] @oc, @om, @od_first, @od_last, 'CARD', 'TXN-TEST-O3';
+
+    -- state before the GDPR request
+    SELECT @o_old = COUNT(*) FROM [dbo].[METER_READING] WHERE meter_id = @om AND reading_timestamp < DATEADD(MONTH, -1, SYSUTCDATETIME());
+    SELECT @o_new_before = COUNT(*) FROM [dbo].[METER_READING] WHERE meter_id = @om AND reading_timestamp >= DATEADD(MONTH, -1, SYSUTCDATETIME());
+    INSERT INTO #oagg EXEC [dbo].[sp_GetPremiseAggregates] @oc, @op, 'MONTH', @o_mfrom, @o_mto;
+    SELECT @o_rows_before = COUNT(*), @o_tot_before = SUM([value]) FROM #oagg;
+    SELECT @o_bills_before = CONCAT((SELECT COUNT(*) FROM [dbo].[BILL] WHERE premise_id = @op), N' bills ',
+                                    (SELECT SUM(amount) FROM [dbo].[BILL] WHERE premise_id = @op), N' / ',
+                                    (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc), N' payments ',
+                                    (SELECT SUM(amount) FROM [dbo].[PAYMENT] WHERE user_id = @oc));
+    INSERT INTO @ores VALUES ('O0 fixture: raw readings older AND newer than 1 month, final MONTH total, bill, payments',
+        CASE WHEN @o_old >= 192 AND @o_new_before >= 96 AND @o_rows_before >= 1 AND @obill IS NOT NULL
+                  AND (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc) = 3 THEN 'PASS' ELSE 'FAIL' END,
+        CONCAT(N'old raw ', @o_old, N', new raw ', @o_new_before, N', MONTH rows ', @o_rows_before, N' total ', @o_tot_before, N'; ', @o_bills_before));
+
+    -- O1-O7 once for each request type, each undone back to the savepoint
+    SET @o_i = 0;
+    WHILE @o_i < 2
+    BEGIN
+        SET @o_kind = CASE @o_i WHEN 0 THEN 'RETENTION_REDUCTION' ELSE 'RIGHT_TO_BE_FORGOTTEN' END;
+        SAVE TRANSACTION o_gdpr;
+        DELETE FROM #ogs; DELETE FROM #ogx; DELETE FROM #oagg; DELETE FROM #ord; DELETE FROM #olog;
+        INSERT INTO #ogs EXEC [dbo].[sp_SubmitGdprRequest] @oc, @o_kind, @om;
+        SELECT @og = MAX(gdpr_request_id) FROM #ogs;
+        INSERT INTO #ogs EXEC [dbo].[sp_AdvanceGdprRequest] @off1, @og, 'UNDER_REVIEW', NULL;
+        INSERT INTO #ogs EXEC [dbo].[sp_AdvanceGdprRequest] @off1, @og, 'PRE_APPROVED', NULL;
+        INSERT INTO #ogs EXEC [dbo].[sp_AdvanceGdprRequest] @off2, @og, 'APPROVED', NULL;
+        INSERT INTO #ogx EXEC [dbo].[sp_ExecuteGdprRequest] @off2, @og;
+
+        -- O1 raw readings: older than 1 month gone, the last month kept
+        SELECT @o_old = COUNT(*) FROM [dbo].[METER_READING] WHERE meter_id = @om AND reading_timestamp < DATEADD(MONTH, -1, SYSUTCDATETIME());
+        SELECT @o_new = COUNT(*) FROM [dbo].[METER_READING] WHERE meter_id = @om AND reading_timestamp >= DATEADD(MONTH, -1, SYSUTCDATETIME());
+        INSERT INTO @ores VALUES (CONCAT('O1 ', @o_kind, ': raw readings older than 1 month deleted, last month kept'),
+            CASE WHEN @o_old = 0 AND @o_new = @o_new_before AND (SELECT readings_deleted FROM #ogx) >= 192 THEN 'PASS' ELSE 'FAIL' END,
+            CONCAT(N'older ', @o_old, N', last month ', @o_new, N' (before ', @o_new_before, N'), deleted ', (SELECT readings_deleted FROM #ogx)));
+
+        -- O2 MONTH totals over 13+ months: visible, same as before the purge
+        SET @o_err = 0;
+        BEGIN TRY
+            INSERT INTO #oagg EXEC [dbo].[sp_GetPremiseAggregates] @oc, @op, 'MONTH', @o_mfrom, @o_mto;
+        END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
+        SELECT @o_rows = COUNT(*), @o_tot = SUM([value]) FROM #oagg;
+        INSERT INTO @ores VALUES (CONCAT('O2 ', @o_kind, ': consumer still sees MONTH totals (13 months), equal to before'),
+            CASE WHEN @o_err = 0 AND @o_rows = @o_rows_before AND @o_rows >= 1 AND @o_tot = @o_tot_before THEN 'PASS' ELSE 'FAIL' END,
+            CONCAT(N'error ', @o_err, N', rows ', @o_rows, N' total ', @o_tot, N' (before ', @o_rows_before, N' / ', @o_tot_before, N')'));
+
+        -- O3 YEAR totals: no 50008 (the fixture has no final YEAR total, so 0 rows is the expected answer)
+        DELETE FROM #oagg; SET @o_err = 0;
+        BEGIN TRY
+            INSERT INTO #oagg EXEC [dbo].[sp_GetPremiseAggregates] @oc, @op, 'YEAR', '2020-01-01', @o_mto;
+        END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
+        SELECT @o_rows = COUNT(*) FROM #oagg;
+        INSERT INTO @ores VALUES (CONCAT('O3 ', @o_kind, ': consumer still queries YEAR totals (no 50008)'),
+            CASE WHEN @o_err = 0 AND @o_rows = (SELECT COUNT(*) FROM [dbo].[AGGREGATE] WHERE meter_id = @om AND period_type = 'YEAR' AND is_final = 1)
+                 THEN 'PASS' ELSE 'FAIL' END, CONCAT(N'error ', @o_err, N', rows ', @o_rows));
+
+        -- O4 DAY totals of the bought month: still visible (no retention cut on totals)
+        DELETE FROM #oagg; SET @o_err = 0;
+        BEGIN TRY
+            INSERT INTO #oagg EXEC [dbo].[sp_GetPremiseAggregates] @oc, @op, 'DAY', @ot0, DATEADD(DAY, 2, @ot0);
+        END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
+        SELECT @o_drows = COUNT(*) FROM #oagg;
+        INSERT INTO @ores VALUES (CONCAT('O4 ', @o_kind, ': DAY totals of a bought month stay visible'),
+            CASE WHEN @o_err = 0 AND @o_drows >= 2
+                      AND @o_drows = (SELECT COUNT(*) FROM [dbo].[AGGREGATE] WHERE meter_id = @om AND period_type = 'DAY' AND is_final = 1
+                                      AND period_start >= @ot0 AND period_start < DATEADD(DAY, 2, @ot0)) THEN 'PASS' ELSE 'FAIL' END,
+            CONCAT(N'error ', @o_err, N', rows ', @o_drows));
+
+        -- O5 raw readings of the old window stay protected: 50008, although the month was bought
+        SET @o_err = 0;
+        BEGIN TRY
+            INSERT INTO #ord EXEC [dbo].[sp_GetPremiseReadings] @oc, @op, @ot0, DATEADD(DAY, 1, @ot0), N'1.8.0';
+        END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
+        INSERT INTO @ores VALUES (CONCAT('O5 ', @o_kind, ': raw readings older than 1 month -> 50008'),
+            CASE WHEN @o_err = 50008 THEN 'PASS' ELSE 'FAIL' END, CONCAT(N'error ', @o_err));
+
+        -- O6 bills and payments unchanged; RTBF: login still works and phone / IBAN are erased
+        SELECT @o_bills = CONCAT((SELECT COUNT(*) FROM [dbo].[BILL] WHERE premise_id = @op), N' bills ',
+                                 (SELECT SUM(amount) FROM [dbo].[BILL] WHERE premise_id = @op), N' / ',
+                                 (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc), N' payments ',
+                                 (SELECT SUM(amount) FROM [dbo].[PAYMENT] WHERE user_id = @oc));
+        SET @o_err = 0;
+        BEGIN TRY
+            INSERT INTO #olog EXEC [dbo].[sp_Login] 'gdpr.test@example.cy', @pw;
+        END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
+        SET @o_ok = CASE WHEN @o_bills = @o_bills_before AND @o_err = 0 AND EXISTS (SELECT 1 FROM #olog WHERE user_id = @oc) THEN 1 ELSE 0 END;
+        IF @o_kind = 'RIGHT_TO_BE_FORGOTTEN'
+           AND NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE user_id = @oc AND phone IS NULL AND iban IS NULL
+                           AND is_active = 1 AND anonymized_at IS NOT NULL AND full_name = N'FORGOTTEN USER'
+                           AND notify_email = 0 AND notify_sms = 0)
+            SET @o_ok = 0;
+        INSERT INTO @ores VALUES (CONCAT('O6 ', @o_kind, ': bills + payments unchanged, login works',
+                                         CASE WHEN @o_i = 1 THEN ', phone / IBAN erased' ELSE '' END),
+            CASE WHEN @o_ok = 1 THEN 'PASS' ELSE 'FAIL' END,
+            CONCAT(N'login error ', @o_err, N'; ', @o_bills, N' (before ', @o_bills_before, N')'));
+
+        -- O7 another consumer still cannot see these totals
+        SET @o_err = 0;
+        BEGIN TRY
+            INSERT INTO #oagg EXEC [dbo].[sp_GetPremiseAggregates] @c1, @op, 'MONTH', @o_mfrom, @o_mto;
+        END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
+        INSERT INTO @ores VALUES (CONCAT('O7 ', @o_kind, ': another consumer -> 50002'),
+            CASE WHEN @o_err = 50002 THEN 'PASS' ELSE 'FAIL' END, CONCAT(N'error ', @o_err));
+
+        IF XACT_STATE() = 1 ROLLBACK TRANSACTION o_gdpr;                            -- undo this request only
+        SET @o_i += 1;
+    END
+    ROLLBACK TRANSACTION;                                                           -- undo the fixture
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;                                        -- first: the transaction may be doomed
+    INSERT INTO @ores VALUES ('O GDPR keeps the totals (fixture / flow)', 'FAIL', LEFT(CONCAT(ERROR_NUMBER(), N' ', ERROR_PROCEDURE(), N' line ', ERROR_LINE(), N': ', ERROR_MESSAGE()), 400));
+END CATCH
+INSERT INTO #results (test, result, detail) SELECT test, result, detail FROM @ores ORDER BY seq;
+INSERT INTO #results VALUES ('O8 the O fixture was rolled back',
+    CASE WHEN @@TRANCOUNT = 0 AND NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'gdpr.test@example.cy') THEN 'PASS' ELSE 'FAIL' END,
+    CONCAT(N'open transactions: ', @@TRANCOUNT));
+DROP TABLE #oagg, #ord, #olog, #ogs, #ogx;
 
 /* ===========================================================================
    SUMMARY

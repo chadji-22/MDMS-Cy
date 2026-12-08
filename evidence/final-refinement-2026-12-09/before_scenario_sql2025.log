@@ -1,0 +1,10 @@
+step outcome
+---- -------
+0 before execution: MONTH totals, last 12 months ERROR 50008 Access to past data is not bought for this period, or the period is outside the retention time.
+1 request executed (officer2) request 3 EXECUTED, raw readings deleted 384
+2 consumer11 logs in (sp_Login) ERROR 50006 Login failed.
+3 after execution: MONTH totals, last 12 months ERROR 50002 Permission denied: your role or account status does not allow this operation.
+4 after execution: YEAR totals since 2022 ERROR 50002 Permission denied: your role or account status does not allow this operation.
+5 after execution: account row email forgotten_24@anon.invalid, is_active 0, phone NULL, iban NULL, anonymized_at 2026-12-08 22:17:03
+6 rolled back: request status now PRE_APPROVED
+

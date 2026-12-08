@@ -174,7 +174,7 @@ if ($error !== null) {
                 <td><?= View::h($roles[$user['role_code']] ?? $user['role_code']) ?></td>
                 <td><?= View::h($user['organization_name'] ?? '—') ?></td>
                 <td><?= View::h($user['approval_status']) ?></td>
-                <td><?= $user['anonymized_at'] !== null ? 'forgotten (GDPR)' : ((int) $user['is_active'] === 1 ? 'yes' : 'no') ?></td>
+                <td><?= ((int) $user['is_active'] === 1 ? 'yes' : 'no') . ($user['anonymized_at'] !== null ? ' (forgotten, GDPR)' : '') ?></td>
                 <td><?= View::h($user['created_at']) ?></td>
             </tr>
         <?php endforeach; ?>

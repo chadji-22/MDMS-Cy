@@ -2,6 +2,8 @@
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
    functions.sql  -  (run after create.sql)
    Re-runnable: CREATE OR ALTER.
+   Final refinement 12/2026: aggregates visible after GDPR (fn_CanViewAggregates; fn_UserHasRole no longer
+   refuses a forgotten account, see procedures_09_gdpr.sql).
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;      -- needed by the filtered indexes of create.sql (sqlcmd defaults to OFF)
@@ -39,8 +41,7 @@ BEGIN
         SELECT 1
         FROM [dbo].[USER_ACCOUNT] AS u
         WHERE u.user_id = @user_id
-          AND u.is_active = 1
-          AND u.anonymized_at IS NULL
+          AND u.is_active = 1                          -- a forgotten (anonymized) consumer stays active [§1.4]
           AND (   (u.approval_status = 'APPROVED'
                    AND u.role_code IN (SELECT LTRIM(RTRIM(s.[value])) FROM STRING_SPLIT(@roles, ',') AS s))
                OR (u.role_code = 'TECHNICIAN'
@@ -167,6 +168,53 @@ BEGIN
 END;
 GO
 
+-- [project.pdf §1.2 p.6 and §1.4 p.6-7: who may see the totals (aggregates) of a meter]
+-- Final refinement 12/2026: aggregates visible after GDPR. The retention period limits the raw 15-minute
+-- readings only (§1.4: "aggregates stay"), so it is never applied here.
+--   MONTH, YEAR: always visible to the owner (billing-level data, already on the bills).
+--   DAY        : current month free, earlier days need a completed HISTORICAL_ACCESS payment (as fn_CanViewReadings).
+-- The window is [@from, @to). 1 = the user may see these totals of this meter.
+CREATE OR ALTER FUNCTION [dbo].[fn_CanViewAggregates] (@user_id INT, @meter_id INT, @period_type VARCHAR(12),
+                                                        @from DATETIME2(0), @to DATETIME2(0))
+RETURNS BIT
+AS
+BEGIN
+    -- (a) the meter is on a premise of the user
+    IF NOT EXISTS (SELECT 1 FROM [dbo].[METER] AS m
+                   JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
+                   WHERE m.meter_id = @meter_id AND p.user_id = @user_id)
+        RETURN 0;
+    IF @from IS NULL OR @to IS NULL OR @to < @from RETURN 0;
+    IF @period_type IN ('MONTH', 'YEAR') RETURN 1;
+    IF @period_type IS NULL OR @period_type <> 'DAY' RETURN 0;
+
+    DECLARE @today       DATE = CAST(SYSUTCDATETIME() AS DATE);
+    DECLARE @month_start DATE = DATEFROMPARTS(YEAR(@today), MONTH(@today), 1);
+    DECLARE @day         DATE = CAST(@from AS DATE);
+    DECLARE @last        DATE = CAST(@to AS DATE);
+    IF @to > @from AND CAST(@to AS TIME(0)) = '00:00:00' SET @last = DATEADD(DAY, -1, @last);
+
+    -- (b) every day before the current month must be covered by a completed HISTORICAL_ACCESS payment
+    IF @last >= @month_start SET @last = DATEADD(DAY, -1, @month_start);
+    WHILE @day <= @last
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1
+            FROM [dbo].[HISTORICAL_ACCESS] AS ha
+            JOIN [dbo].[PAYMENT] AS pay ON pay.payment_id = ha.payment_id
+            JOIN [dbo].[SERVICE_TYPE] AS s ON s.service_type_id = pay.service_type_id
+            WHERE ha.meter_id = @meter_id
+              AND @day BETWEEN ha.access_from AND ha.access_to
+              AND pay.user_id = @user_id
+              AND pay.status = 'COMPLETED'
+              AND s.service_name = N'HISTORICAL_ACCESS')
+            RETURN 0;
+        SET @day = DATEADD(DAY, 1, @day);
+    END
+    RETURN 1;
+END;
+GO
+
 -- [project.pdf §1.3 p.6: the tariff in force on a day]
 CREATE OR ALTER FUNCTION [dbo].[fn_ActiveTariff] (@day DATE)
 RETURNS INT
@@ -201,5 +249,5 @@ BEGIN
 END;
 GO
 
-PRINT 'functions.sql: 10 functions created.';
+PRINT 'functions.sql: 11 functions created.';
 GO

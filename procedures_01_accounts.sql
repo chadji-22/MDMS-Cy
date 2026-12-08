@@ -1,6 +1,7 @@
 /* ============================================================================
    EPL342 - Databases  |  MDMS-Cy  |  Group 10
    procedures_01_accounts.sql  -  accounts, login, staff, technicians
+   Final refinement 12/2026: aggregates visible after GDPR (a forgotten consumer can still log in).
    ============================================================================ */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -40,13 +41,14 @@ CREATE OR ALTER PROCEDURE [dbo].[sp_Login]
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @uid INT, @hash VARBINARY(64), @salt VARBINARY(16), @active BIT, @anon DATETIME2(0);
+    DECLARE @uid INT, @hash VARBINARY(64), @salt VARBINARY(16), @active BIT;
 
-    SELECT @uid = user_id, @hash = password_hash, @salt = password_salt, @active = is_active, @anon = anonymized_at
+    SELECT @uid = user_id, @hash = password_hash, @salt = password_salt, @active = is_active
     FROM [dbo].[USER_ACCOUNT]
     WHERE email = LOWER(LTRIM(RTRIM(@email)));
 
-    IF @uid IS NOT NULL AND @active = 1 AND @anon IS NULL AND @password IS NOT NULL
+    -- final refinement 12/2026: a forgotten consumer (anonymized_at set) still logs in, to see the bills and the totals
+    IF @uid IS NOT NULL AND @active = 1 AND @password IS NOT NULL
        AND @hash = [dbo].[fn_HashPassword](@password, @salt)
     BEGIN
         EXEC [dbo].[sp__SetActor] @uid, 'sp_Login';
@@ -342,14 +344,12 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
-        DECLARE @role VARCHAR(20), @anon DATETIME2(0);
-        SELECT @role = role_code, @anon = anonymized_at
+        DECLARE @role VARCHAR(20);
+        SELECT @role = role_code
         FROM [dbo].[USER_ACCOUNT] WITH (UPDLOCK, HOLDLOCK) WHERE user_id = @user_id;
 
         IF @role IS NULL
             THROW 50001, 'User not found.', 1;
-        IF @anon IS NOT NULL AND @is_active = 1
-            THROW 50003, 'An anonymized user cannot be activated again.', 1;
         IF @is_active = 0 AND @role = 'SYSTEM_ADMIN'
            AND NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WITH (UPDLOCK, HOLDLOCK)
                            WHERE role_code = 'SYSTEM_ADMIN' AND is_active = 1 AND user_id <> @user_id)

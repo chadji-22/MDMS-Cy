@@ -5,6 +5,8 @@
  *  through submission, review, pre-approval and final approval, each stage logged (date, action, user);
  *  §1.4 p.6-7: through an approved request the raw 15-minute readings of a meter are kept 1 month instead of 3 years]
  * Procedures: sp_SubmitGdprRequest, sp_ListGdprRequests (the consumer sees their own, with the history of stages).
+ * Final refinement 12/2026: aggregates visible after GDPR. The right to be forgotten erases the personal data but keeps
+ * the login, so the consumer still sees the bills and the monthly / yearly totals.
  */
 declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
@@ -16,7 +18,7 @@ use Mdms\Consumer as C;
 Auth::requireRole('CONSUMER');
 
 const REQUEST_TYPES = ['RETENTION_REDUCTION' => 'Keep the raw readings of one meter for 1 month only',
-                       'RIGHT_TO_BE_FORGOTTEN' => 'Right to be forgotten (anonymize my account)'];
+                       'RIGHT_TO_BE_FORGOTTEN' => 'Right to be forgotten (erase my personal data)'];
 
 $error = null;
 $type = (string) ($_POST['request_type'] ?? 'RETENTION_REDUCTION');
@@ -52,8 +54,8 @@ if ($error) {
 }
 ?>
 <p>A request is never carried out at once: an officer reviews it, pre-approves it, and a second officer gives the final
-  approval. Only then is it executed. Bills and payments are kept for accounting, and daily / monthly / yearly totals
-  remain.</p>
+  approval. Only then is it executed. Only the raw 15-minute readings are limited (kept 1 month). Bills and payments are
+  kept for accounting, and your monthly and yearly totals stay visible to you.</p>
 
 <form method="post" action="<?= View::base() ?>/consumer/gdpr.php" class="card wide">
   <?= Csrf::field() ?>
@@ -64,7 +66,9 @@ if ($error) {
       <option value="<?= (int) $p['premise_id'] ?>"><?= View::h('Meter ' . $p['serial_number'] . ' · premise #' . $p['premise_id'] . ' ' . $p['address']) ?></option>
     <?php endforeach; ?></select></label>
   <label class="check"><input type="checkbox" name="confirm" value="1">
-    For the right to be forgotten: I understand that my account is anonymized and closed, and that I can no longer log in.</label>
+    For the right to be forgotten: I understand that my name, phone, IBAN, alerts and thresholds are erased and my raw
+    15-minute readings are kept for 1 month only. I keep my e-mail and password, so I can still log in and see my bills
+    and my monthly and yearly totals.</label>
   <button type="submit">Submit request</button>
 </form>
 
