@@ -18,8 +18,8 @@
         13 paid) and a REPLACEMENT work order already ACCEPTED by tech2
      6. meter SN-2026-0006: one day (yesterday) of RAW readings, still PENDING, with a 2-slot gap and a spike,
         ready for sp_RunVEE
-     6b. (final refinement 12/2026) two failed packets already logged: NET-9999 (no such meter, UNMATCHED) and
-        NET-0103 (meter of step 3, not confirmed yet, QUARANTINED); more can be sent live in the exam
+     6b. (final refinement 12/2026) one failed packet already logged: NET-9999 (no such meter, UNMATCHED).
+        The pending meter of step 3 stays without telemetry; its QUARANTINED packet is sent live in the exam
 
    Everything goes through the stored procedures, as in import.sql, except two documented direct writes
    (same precedent as sp_GenerateSyntheticData, procedures_12_generator.sql):
@@ -429,16 +429,15 @@ GO
 SET NOEXEC OFF;
 GO
 
-/* 6b. Failure-logging demo: one packet for a meter that does not exist, one for the unconfirmed meter of step 3 */
+/* 6b. Failure-logging demo: one packet for a meter that does not exist (step 3's meter keeps no telemetry) */
 IF EXISTS (SELECT 1 FROM [dbo].[TELEMETRY_PACKET] WHERE meter_network_id = 'NET-9999') SET NOEXEC ON;
 GO
 DECLARE @dso INT, @ts VARCHAR(19) = CONVERT(VARCHAR(19), DATEADD(MINUTE, 602, CAST(DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE)) AS DATETIME2(0))), 126);
 SELECT @dso = user_id FROM [dbo].[USER_ACCOUNT] WHERE email = 'dso@mdms.cy';
 DECLARE @json NVARCHAR(MAX) = N'['
-  + N'{"Meter_Network_ID":"NET-9999","Transmission_Timestamp":"' + @ts + N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":-90,"Telemetry_Payload":[{"obis":"1.8.0","value":120.5,"unit":"kWh"}]},'
-  + N'{"Meter_Network_ID":"NET-0103","Transmission_Timestamp":"' + @ts + N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":-88,"Telemetry_Payload":[{"obis":"1.8.0","value":15.2,"unit":"kWh"},{"obis":"32.7.0","value":231,"unit":"V"}]}]';
+  + N'{"Meter_Network_ID":"NET-9999","Transmission_Timestamp":"' + @ts + N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":-90,"Telemetry_Payload":[{"obis":"1.8.0","value":120.5,"unit":"kWh"}]}]';
 EXEC [dbo].[sp_IngestTelemetryBatch] @dso, @json;
-PRINT '6b. failed packets logged: NET-9999 (UNMATCHED), NET-0103 (QUARANTINED)';
+PRINT '6b. failed packet logged: NET-9999 (UNMATCHED)';
 GO
 SET NOEXEC OFF;
 GO

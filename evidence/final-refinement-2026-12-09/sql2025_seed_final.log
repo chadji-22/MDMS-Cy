@@ -1,7 +1,7 @@
 file size_mb used_mb max_mb
 ---- ------- ------- ------
-ichara09_Data 27.00 21.31 27.00
-ichara09_Log 20.00 1.68 20.00
+ichara09_Data 27.00 20.75 27.00
+ichara09_Log 20.00 0.54 20.00
 
 user_id avail_date start_time
 ------- ---------- ----------
@@ -707,9 +707,9 @@ packets matched unmatched quarantined comm_error errors readings_inserted
 6. raw day 2026-12-07 of SN-2026-0006 ingested, PENDING (VEE window 2026-12-07 00:00 - 2026-12-07 23:45 UTC)
 packets matched unmatched quarantined comm_error errors readings_inserted
 ------- ------- --------- ----------- ---------- ------ -----------------
-2 0 1 1 0 0 0
+1 0 1 0 0 0 0
 
-6b. failed packets logged: NET-9999 (UNMATCHED), NET-0103 (QUARANTINED)
+6b. failed packet logged: NET-9999 (UNMATCHED)
 scenario id detail state
 -------- -- ------ -----
 pending technician 22 tech4@mdms.cy PENDING
@@ -719,16 +719,15 @@ replacement work order 16 old meter 15, technician tech2 ACCEPTED
 raw readings for VEE 6 SN-2026-0006, 2026-12-07 00:00 - 2026-12-07 23:45, 188 readings PENDING
 failed packet (failure log) 2304 NET-UNKNOWN-999 UNMATCHED
 failed packet (failure log) 2688 NET-9999 UNMATCHED
-failed packet (failure log) 2689 NET-0103 QUARANTINED
 GDPR right to be forgotten 3 consumer11: readings older than 1 month 384, in the last month 192, aggregates 3, payments 2 PRE_APPROVED
 
 total_rows_all_tables
 ---------------------
-17483
+17481
 
 file used_mb
 ---- -------
 ichara09_Data 21.44
-ichara09_Log 4.61
+ichara09_Log 2.88
 
 seed_exam_demo.sql finished.

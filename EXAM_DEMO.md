@@ -74,8 +74,8 @@ EXEC dbo.sp_ReplaceMeter @t2, 16, 15, 'SN-2026-0202', 'NET-0202', 'FW-1.0.0', 'N
 - Then, on the suspects page: the DSO edits the spike, and the officer accepts the 15:15 reading. On the finalize page, finalize the day and build the transformer aggregates. Finally the TSO refreshes the state of the tree on the TSO home page.
 
 ### 4b. Packets that fail: already logged, and more can be sent on the ingest page (DSO/officer, "One packet")
-The seed already stored one of each (packets 2688 NET-9999 UNMATCHED and 2689 NET-0103 QUARANTINED; import.sql adds
-2304 NET-UNKNOWN-999), so the failure log is not empty. To show it live, send these again:
+The failure log is not empty: the seed stored packet 2688 (NET-9999, UNMATCHED) and import.sql packet 2304
+(NET-UNKNOWN-999, UNMATCHED). The pending meter NET-0103 has no telemetry yet. Send these live:
 
 Unknown meter, stored as UNMATCHED:
 ```json

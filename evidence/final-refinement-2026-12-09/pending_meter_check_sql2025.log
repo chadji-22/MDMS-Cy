@@ -1,0 +1,11 @@
+packet_id meter_network_id match_status meter_id
+--------- ---------------- ------------ --------
+2688 NET-9999 UNMATCHED NULL
+
+event_id event_type meter_id
+-------- ---------- --------
+
+readings13
+----------
+0
+

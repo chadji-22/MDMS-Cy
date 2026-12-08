@@ -18,7 +18,11 @@ Runs of 8/12/2026 UTC (9/12 local time). Code: branch `final-refinement`, commit
 - Pages: consumer Totals / Past data / Privacy texts, staff GDPR execute text, staff accounts status column;
   Monthly view defaults to the last 12 months.
 - `import.sql`: CHECKPOINT before each finalize / transformer step (12 MB log of the 2022 instance). No data change.
-- `seed_exam_demo.sql`: consumer11 also gets one raw day yesterday; two failed packets (UNMATCHED, QUARANTINED) stored.
+- `seed_exam_demo.sql`: consumer11 also gets one raw day yesterday; one failed packet (NET-9999, UNMATCHED) stored.
+  (A first version also stored a QUARANTINED packet of the pending meter NET-0103; removed, because item 3 needs that
+  meter without telemetry. Both servers were rebuilt and seeded again with the corrected seed.)
+- `data/*.dat`: re-exported from the final SQL2025 state with the bcp client of the SQL Server image (client only,
+  no local server): 31 tables, 17,481 rows, every count equal to `final_report_sql2025.log` (`bcp_export_sql2025.log`).
 
 ## Files
 
@@ -33,7 +37,10 @@ Runs of 8/12/2026 UTC (9/12 local time). Code: branch `final-refinement`, commit
 | `sql2025_build_final.log`, `sql2025_seed_final.log` | final SQL2025 build + seed (the submitted state) |
 | `sql2022_build_try1_logfull.log`, `sql2022_build_try2_logfull.log` | 2022 builds that hit 9002 (log full, 12 MB cap) before the import.sql CHECKPOINTs |
 | `sql2022_build_final.log`, `sql2022_seed_final.log` | final 2022 build + seed |
-| `final_report_sql2025.log`, `final_report_sql2022.log` | accounts, prosumers, transformer levels, rows per table (**17,483** on both, identical) |
+| `final_report_sql2025.log`, `final_report_sql2022.log` | accounts, prosumers, transformer levels, rows per table (**17,481** on both, identical) |
+| `login_check_sql2025.log`, `login_check_sql2022.log` | all 16 demo accounts log in with Passw0rd!23 (`sp_Login`, rolled back) |
+| `pending_meter_check_sql2025.log`, `pending_meter_check_sql2022.log` | pending meter 13: no packet, no event, no reading |
+| `bcp_export_sql2025.log` | rows per table of the new `data/*.dat` |
 | `sql2025_lab_before.log`, `sql2025_lab_after.log` | lab tables and Lab 7 / diagram procedures on SQL2025: unchanged |
 | `*.sql` | the scripts used (`before_after_scenario.sql` rolls back everything it does) |
 
@@ -41,6 +48,7 @@ Runs of 8/12/2026 UTC (9/12 local time). Code: branch `final-refinement`, commit
 
 - Screenshots of the consumer Monthly totals page (no browser in this session). The web check needs the PHP redeploy
   and a real (not rolled-back) execution; afterwards the database must be rebuilt and re-seeded.
-- `data/*.dat` keep the 30/11 snapshot (bcp only in the local container). They still load: the new CHECK accepts
-  the old forgotten row (consumer10, inactive). On a database reloaded from them, test I1 fails (it expects the
-  forgotten consumer to be active); build_all.sql + import.sql gives the new state.
+- No bulk_import.sql round trip of the new `.dat` files (it needs a server that reads local files; the user does not
+  want a local server). The format is unchanged: ROLE.dat is byte-identical to the 30/11 export.
+- `tests.sql` ran (115/115) on an intermediate SQL2025 build with the same procedure code, not on the final databases
+  (it writes fixtures).

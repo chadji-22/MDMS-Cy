@@ -1,0 +1,19 @@
+email outcome
+----- -------
+consumer1@example.cy OK CONSUMER APPROVED
+consumer2@example.cy OK CONSUMER APPROVED
+consumer11@example.cy OK CONSUMER APPROVED
+consumer12@example.cy OK CONSUMER APPROVED
+tech1@mdms.cy OK TECHNICIAN APPROVED
+tech2@mdms.cy OK TECHNICIAN APPROVED
+tech3@mdms.cy OK TECHNICIAN APPROVED
+tech4@mdms.cy OK TECHNICIAN PENDING
+officer1@mdms.cy OK SYSTEM_OFFICER APPROVED
+officer2@mdms.cy OK SYSTEM_OFFICER APPROVED
+dso@mdms.cy OK DSO APPROVED
+tso@mdms.cy OK TSO APPROVED
+billing@eacsupply.cy OK SUPPLIER APPROVED
+billing@greenenergy.cy OK SUPPLIER APPROVED
+desk@flexpool.cy OK AGGREGATOR APPROVED
+admin@mdms.cy OK SYSTEM_ADMIN APPROVED
+
