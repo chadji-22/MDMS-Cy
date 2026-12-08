@@ -6,7 +6,7 @@ Protection is built in layers, so that a mistake in one is caught by the next: *
 
 ## 1. Unauthorised access
 
-**Login.** A user gets a session only after `sp_Login` accepts the password. A wrong password, an unknown email, an inactive and an anonymised user all get the same answer, "Login failed.", so the page does not reveal which accounts exist. Every attempt that reaches the database is written to `AUDIT_LOG`.
+**Login.** A user gets a session only after `sp_Login` accepts the password. A wrong password, an unknown email and an inactive user all get the same answer, "Login failed.", so the page does not reveal which accounts exist. Every attempt that reaches the database is written to `AUDIT_LOG`.
 
 **Session.** The session id changes at login and after a password change. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` on HTTPS. An idle session ends after 30 minutes.
 
@@ -61,7 +61,7 @@ The site connects with the one login the course server gives us, and at once swi
 
 - Suppliers and aggregators get only sums; groups of fewer than 3 meters are hidden.
 - The right to be forgotten passes submission, review, pre-approval and approval, each logged. The final approval must come from a **different officer**.
-- Raw readings are deleted after their retention time; aggregates stay.
+- Raw readings are deleted after their retention time; aggregates stay, and a forgotten consumer still logs in and sees the monthly and yearly totals.
 
 ## 7. Traceability
 

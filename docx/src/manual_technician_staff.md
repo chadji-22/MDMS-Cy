@@ -295,6 +295,14 @@ The review history records the decisions,
 timestamps and responsible officers.
 
 Approval and execution are separate stages.
+When the request is APPROVED, the officer ticks
+**I confirm the execution** and presses **Execute request**
+(sp_ExecuteGdprRequest). The page reports how many raw
+readings were deleted. For the right to be forgotten the
+consumer's name, phone, IBAN, alerts and thresholds are
+erased, but the e-mail and password stay: the consumer can
+still log in and see the bills and the monthly and yearly
+totals. Bills, payments and aggregates are kept.
 
 ![GDPR request approval](img/officer_06_gdpr_review.png){width=4.6in}
 

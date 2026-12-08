@@ -69,7 +69,7 @@ The first slot of a period may be empty, because the energy of a slot is the dif
 
 ## 3. Totals by day, month and year
 
-**Purpose.** Daily, monthly or yearly totals per OBIS code, read from the stored aggregates rather than recomputed from the raw readings (§1.2 p.6). Only final totals (after VEE) are shown. The access rules are the same as for the readings.
+**Purpose.** Daily, monthly or yearly totals per OBIS code, read from the stored aggregates rather than recomputed from the raw readings (§1.2 p.6). Only final totals (after VEE) are shown. **Monthly and yearly totals are always visible** to the owner, for any period and also after a GDPR request; only daily totals of earlier months need bought access (§5). The default Monthly view shows the last 12 months.
 **Who.** The owner of the premise.
 
 **Steps.**
@@ -116,8 +116,8 @@ When the month-to-date import of the premise passes the threshold, the system ra
 
 **Purpose.**
 
-- The readings and totals of the **current month are free**. Earlier months are a paid service, per meter and per month (§1.2 p.6).
-- What can be bought is limited by how long the data is kept: raw readings are kept **3 years**, or **1 month** after an approved retention request (§1.4 pp. 6–7).
+- The readings and totals of the **current month are free**. Raw readings and daily totals of earlier months are a paid service, per meter and per month (§1.2 p.6). Monthly and yearly totals are always free.
+- What can be bought is limited by how long the raw data is kept: raw readings are kept **3 years**, or **1 month** after an approved GDPR request (§1.4 pp. 6–7). The totals are not affected by this limit.
 
 **Who.** The owner of the premise.
 
@@ -128,7 +128,7 @@ When the month-to-date import of the premise passes the threshold, the system ra
 3. If the period can be bought, choose how to pay and press **Buy access for … €**. You are taken to the readings of that period.
 4. **Access bought** lists your previous purchases.
 
-When you ask for an earlier month that you have not bought, the Readings and Totals pages say why the data is hidden and link to this page. They never show an empty table.
+When you ask for earlier readings or daily totals that you have not bought, the Readings and Totals pages say why the data is hidden and link to this page. They never show an empty table.
 
 ![Past month not bought: the reason is shown](img/consumer_03_readings_hidden_50008.png)
 
@@ -215,9 +215,9 @@ A request is never carried out at once. An officer reviews it and pre-approves i
 
 What execution does:
 
-- The **right to be forgotten** anonymizes and closes the account, so you can no longer log in.
-- Raw readings are cut to one month, and email/phone are removed from stored notifications.
-- Bills and payments are kept for accounting, and daily/monthly/yearly totals remain.
+- The **right to be forgotten** erases your name, phone, IBAN, alerts and thresholds, and removes the email/phone from stored notifications. Your e-mail and password are kept, because the e-mail is your login: **you can still log in**.
+- Raw 15-minute readings are cut to one month (older ones are deleted).
+- Bills and payments are kept for accounting, and your **monthly and yearly totals stay visible** on **Totals**.
 
 **Errors.** "Duplicate: you already have an open request of this type"; "Please tick the box…".
 

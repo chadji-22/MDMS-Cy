@@ -67,7 +67,7 @@ GO
 SET NOEXEC OFF;
 GO
 
-/* 2. tech4: registered, 3 documents uploaded, NOT approved   [§2.1 p.7; UC-09] ------------------- */
+/* 2. tech4: registered, 3 documents uploaded, NOT approved   [§2.1 p.7] ------------------- */
 IF NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'officer2@mdms.cy')
    OR EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'tech4@mdms.cy') SET NOEXEC ON;
 GO
@@ -85,7 +85,7 @@ GO
 SET NOEXEC OFF;
 GO
 
-/* 3. consumer13: meter installed with 3 certificates, WAITING for the officer   [§2.3 p.7-8; UC-10] -- */
+/* 3. consumer13: meter installed with 3 certificates, WAITING for the officer   [§2.3 p.7-8] -- */
 IF NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'officer2@mdms.cy')
    OR EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer13@example.cy') SET NOEXEC ON;
 GO
@@ -124,7 +124,7 @@ SET NOEXEC OFF;
 GO
 
 /* 4. consumer11: readings older than 1 month, aggregates, bill + payments, RTBF at PRE_APPROVED
-      [§1.4 p.6-7; UC-07] ------------------------------------------------------------------------ */
+      [§1.4 p.6-7] ------------------------------------------------------------------------ */
 IF NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'officer2@mdms.cy')
    OR EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer11@example.cy') SET NOEXEC ON;
 GO
@@ -254,7 +254,7 @@ GO
 SET NOEXEC OFF;
 GO
 
-/* 5. consumer12: meter in service for 14 months, ready for replacement   [§2.3 p.8; UC-11] --------- */
+/* 5. consumer12: meter in service for 14 months, ready for replacement   [§2.3 p.8] --------- */
 IF NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'officer2@mdms.cy')
    OR EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'consumer12@example.cy') SET NOEXEC ON;
 GO
@@ -387,7 +387,7 @@ GO
 SET NOEXEC OFF;
 GO
 
-/* 6. one day of RAW readings with a gap and a spike, waiting for VEE   [§3.1-3.2 p.8-9; UC-15, UC-16]
+/* 6. one day of RAW readings with a gap and a spike, waiting for VEE   [§3.1-3.2 p.8-9]
       meter SN-2026-0006 (NET-0006), yesterday: slots 40 and 41 missing (10:00, 10:15),
       slot 60 (15:00) register 25.4 kWh too high for one slot (the example of the spec) ---------------- */
 IF NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'officer2@mdms.cy')

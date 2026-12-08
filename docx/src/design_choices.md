@@ -207,7 +207,12 @@ Financial and user records are protected against
 unauthorized deletion.
 
 Privacy operations follow controlled anonymization
-and retention procedures.
+and retention procedures. Retention limits the raw
+15-minute readings only: monthly and yearly totals stay
+visible to the consumer, also after the right to be
+forgotten, which erases the personal data but keeps the
+login (the e-mail) so the consumer can still see the
+bills and totals.
 
 When a reading is corrected before finalization,
 its original value and correction information

@@ -1383,8 +1383,10 @@ User identity, role and account information.
 **CK_USER_ACCOUNT_anonymized**
 
 ~~~sql
-([anonymized_at] IS NULL OR [is_active]=(0))
+([anonymized_at] IS NULL OR [role_code]='CONSUMER')
 ~~~
+
+Only a consumer can be forgotten. A forgotten consumer stays active and keeps the login (e-mail and password).
 
 **CK_USER_ACCOUNT_approval_status**
 
