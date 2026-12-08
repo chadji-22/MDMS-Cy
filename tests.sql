@@ -981,9 +981,10 @@ DECLARE @oc INT, @op INT, @om INT, @og INT, @obill INT, @oamt DECIMAL(12,2), @oh
         @od_last DATE = EOMONTH(@today, -2), @od_first DATE, @ot0 DATETIME2(0), @oy0 DATETIME2(0), @ojson NVARCHAR(MAX),
         @o_mfrom DATETIME2(0), @o_mto DATETIME2(0), @o_kind VARCHAR(30), @o_err INT, @o_rows INT, @o_drows INT,
         @o_tot DECIMAL(20,4), @o_tot_before DECIMAL(20,4), @o_rows_before INT, @o_old INT, @o_new INT, @o_new_before INT,
-        @o_bills_before NVARCHAR(200), @o_bills NVARCHAR(200), @o_ok BIT, @o_i INT, @o_y INT, @o_mo INT;
+        @o_bills_before NVARCHAR(200), @o_bills NVARCHAR(200), @o_ok BIT, @o_i INT, @o_y INT, @o_mo INT, @ot_end DATETIME2(0), @ot2 DATETIME2(0), @ot1 DATETIME2(0);
 SET @od_first = DATEADD(DAY, -1, @od_last);
 SET @ot0 = CAST(@od_first AS DATETIME2(0));
+SET @ot1 = DATEADD(DAY, 1, @ot0);  SET @ot2 = DATEADD(DAY, 2, @ot0);  SET @ot_end = DATEADD(MINUTE, -15, @ot2);
 SET @oy0 = CAST(DATEADD(DAY, -1, @today) AS DATETIME2(0));                       -- yesterday: inside the last month
 SET @o_mfrom = DATEADD(MONTH, -13, CAST(DATEFROMPARTS(YEAR(@today), MONTH(@today), 1) AS DATETIME2(0)));   -- 13+ months
 SET @o_mto = DATEADD(DAY, 1, CAST(@today AS DATETIME2(0)));
@@ -1040,7 +1041,7 @@ BEGIN TRY
         EXEC [dbo].[sp_IngestTelemetryBatch] @off1, @ojson;
         SET @o_i += 1;
     END
-    EXEC [dbo].[sp_RunVEE] @off1, @ot0, DATEADD(MINUTE, -15, DATEADD(DAY, 2, @ot0)), @om;
+    EXEC [dbo].[sp_RunVEE] @off1, @ot0, @ot_end, @om;
     EXEC [dbo].[sp_FinalizeReadings] @off1, @od_first, @om;
     EXEC [dbo].[sp_FinalizeReadings] @off1, @od_last, @om;                       -- last day of the month: MONTH total
     WITH d AS (SELECT v FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS x(v)),
@@ -1071,11 +1072,11 @@ BEGIN TRY
     SELECT @o_rows_before = COUNT(*), @o_tot_before = SUM([value]) FROM #oagg;
     SELECT @o_bills_before = CONCAT((SELECT COUNT(*) FROM [dbo].[BILL] WHERE premise_id = @op), N' bills ',
                                     (SELECT SUM(amount) FROM [dbo].[BILL] WHERE premise_id = @op), N' / ',
-                                    (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc), N' payments ',
-                                    (SELECT SUM(amount) FROM [dbo].[PAYMENT] WHERE user_id = @oc));
+                                    (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc OR bill_id IN (SELECT bill_id FROM [dbo].[BILL] WHERE premise_id = @op)), N' payments ',
+                                    (SELECT SUM(amount) FROM [dbo].[PAYMENT] WHERE user_id = @oc OR bill_id IN (SELECT bill_id FROM [dbo].[BILL] WHERE premise_id = @op)));
     INSERT INTO @ores VALUES ('O0 fixture: raw readings older AND newer than 1 month, final MONTH total, bill, payments',
         CASE WHEN @o_old >= 192 AND @o_new_before >= 96 AND @o_rows_before >= 1 AND @obill IS NOT NULL
-                  AND (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc) = 3 THEN 'PASS' ELSE 'FAIL' END,
+                  AND (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc OR bill_id = @obill) = 3 THEN 'PASS' ELSE 'FAIL' END,
         CONCAT(N'old raw ', @o_old, N', new raw ', @o_new_before, N', MONTH rows ', @o_rows_before, N' total ', @o_tot_before, N'; ', @o_bills_before));
 
     -- O1-O7 once for each request type, each undone back to the savepoint
@@ -1122,7 +1123,7 @@ BEGIN TRY
         -- O4 DAY totals of the bought month: still visible (no retention cut on totals)
         DELETE FROM #oagg; SET @o_err = 0;
         BEGIN TRY
-            INSERT INTO #oagg EXEC [dbo].[sp_GetPremiseAggregates] @oc, @op, 'DAY', @ot0, DATEADD(DAY, 2, @ot0);
+            INSERT INTO #oagg EXEC [dbo].[sp_GetPremiseAggregates] @oc, @op, 'DAY', @ot0, @ot2;
         END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
         SELECT @o_drows = COUNT(*) FROM #oagg;
         INSERT INTO @ores VALUES (CONCAT('O4 ', @o_kind, ': DAY totals of a bought month stay visible'),
@@ -1134,7 +1135,7 @@ BEGIN TRY
         -- O5 raw readings of the old window stay protected: 50008, although the month was bought
         SET @o_err = 0;
         BEGIN TRY
-            INSERT INTO #ord EXEC [dbo].[sp_GetPremiseReadings] @oc, @op, @ot0, DATEADD(DAY, 1, @ot0), N'1.8.0';
+            INSERT INTO #ord EXEC [dbo].[sp_GetPremiseReadings] @oc, @op, @ot0, @ot1, N'1.8.0';
         END TRY BEGIN CATCH SET @o_err = ERROR_NUMBER(); END CATCH
         INSERT INTO @ores VALUES (CONCAT('O5 ', @o_kind, ': raw readings older than 1 month -> 50008'),
             CASE WHEN @o_err = 50008 THEN 'PASS' ELSE 'FAIL' END, CONCAT(N'error ', @o_err));
@@ -1142,8 +1143,8 @@ BEGIN TRY
         -- O6 bills and payments unchanged; RTBF: login still works and phone / IBAN are erased
         SELECT @o_bills = CONCAT((SELECT COUNT(*) FROM [dbo].[BILL] WHERE premise_id = @op), N' bills ',
                                  (SELECT SUM(amount) FROM [dbo].[BILL] WHERE premise_id = @op), N' / ',
-                                 (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc), N' payments ',
-                                 (SELECT SUM(amount) FROM [dbo].[PAYMENT] WHERE user_id = @oc));
+                                 (SELECT COUNT(*) FROM [dbo].[PAYMENT] WHERE user_id = @oc OR bill_id IN (SELECT bill_id FROM [dbo].[BILL] WHERE premise_id = @op)), N' payments ',
+                                 (SELECT SUM(amount) FROM [dbo].[PAYMENT] WHERE user_id = @oc OR bill_id IN (SELECT bill_id FROM [dbo].[BILL] WHERE premise_id = @op)));
         SET @o_err = 0;
         BEGIN TRY
             INSERT INTO #olog EXEC [dbo].[sp_Login] 'gdpr.test@example.cy', @pw;
@@ -1176,10 +1177,11 @@ BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;                                        -- first: the transaction may be doomed
     INSERT INTO @ores VALUES ('O GDPR keeps the totals (fixture / flow)', 'FAIL', LEFT(CONCAT(ERROR_NUMBER(), N' ', ERROR_PROCEDURE(), N' line ', ERROR_LINE(), N': ', ERROR_MESSAGE()), 400));
 END CATCH
+SET @o_i = @@TRANCOUNT;                                  -- read outside an INSERT: inside one it counts the statement too
 INSERT INTO #results (test, result, detail) SELECT test, result, detail FROM @ores ORDER BY seq;
 INSERT INTO #results VALUES ('O8 the O fixture was rolled back',
-    CASE WHEN @@TRANCOUNT = 0 AND NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'gdpr.test@example.cy') THEN 'PASS' ELSE 'FAIL' END,
-    CONCAT(N'open transactions: ', @@TRANCOUNT));
+    CASE WHEN @o_i = 0 AND NOT EXISTS (SELECT 1 FROM [dbo].[USER_ACCOUNT] WHERE email = 'gdpr.test@example.cy') THEN 'PASS' ELSE 'FAIL' END,
+    CONCAT(N'open transactions: ', @o_i));
 DROP TABLE #oagg, #ord, #olog, #ogs, #ogx;
 
 /* ===========================================================================

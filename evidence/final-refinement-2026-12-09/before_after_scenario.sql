@@ -54,9 +54,28 @@ BEGIN
     END TRY BEGIN CATCH INSERT INTO @r VALUES ('4 after execution: YEAR totals since 2022', CONCAT(N'ERROR ', ERROR_NUMBER(), N' ', ERROR_MESSAGE())); END CATCH
 END
 IF XACT_STATE() = 1
+    INSERT INTO @r SELECT '4b after execution: raw readings of consumer11',
+           CONCAT(N'older than 1 month ', SUM(CASE WHEN r.reading_timestamp < DATEADD(MONTH, -1, SYSUTCDATETIME()) THEN 1 ELSE 0 END),
+                  N', in the last month ', SUM(CASE WHEN r.reading_timestamp >= DATEADD(MONTH, -1, SYSUTCDATETIME()) THEN 1 ELSE 0 END))
+    FROM dbo.METER_READING AS r JOIN dbo.METER AS m ON m.meter_id = r.meter_id WHERE m.premise_id = @prem;
+IF XACT_STATE() = 1
     INSERT INTO @r SELECT '5 after execution: account row', CONCAT(N'email ', email, N', is_active ', is_active, N', phone ', ISNULL(phone, N'NULL'), N', iban ', ISNULL(iban, 'NULL'), N', anonymized_at ', ISNULL(CONVERT(VARCHAR(19), anonymized_at, 120), 'NULL'))
     FROM dbo.USER_ACCOUNT WHERE user_id = @c;
 IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+-- YEAR totals with real data: consumer12 (14 months of history, one final YEAR total), no access bought
+DECLARE @c12 INT, @p12 INT;
+SELECT @c12 = user_id FROM dbo.USER_ACCOUNT WHERE email = 'consumer12@example.cy';
+SELECT @p12 = MIN(premise_id) FROM dbo.PREMISE WHERE user_id = @c12;
+DELETE FROM #agg;
+BEGIN TRY
+    INSERT INTO #agg EXEC dbo.sp_GetPremiseAggregates @c12, @p12, 'YEAR', '2022-01-01', @to;
+    INSERT INTO @r SELECT '7 consumer12: YEAR totals since 2022 (nothing bought)', CONCAT(N'OK rows ', COUNT(*), N', total kWh ', SUM([value])) FROM #agg;
+END TRY BEGIN CATCH INSERT INTO @r VALUES ('7 consumer12: YEAR totals since 2022 (nothing bought)', CONCAT(N'ERROR ', ERROR_NUMBER(), N' ', ERROR_MESSAGE())); END CATCH
+DELETE FROM #agg;
+BEGIN TRY
+    INSERT INTO #agg EXEC dbo.sp_GetPremiseAggregates @c12, @p12, 'MONTH', @from, @to;
+    INSERT INTO @r SELECT '8 consumer12: MONTH totals, last 12 months (nothing bought)', CONCAT(N'OK rows ', COUNT(*), N', total kWh ', SUM([value])) FROM #agg;
+END TRY BEGIN CATCH INSERT INTO @r VALUES ('8 consumer12: MONTH totals, last 12 months (nothing bought)', CONCAT(N'ERROR ', ERROR_NUMBER(), N' ', ERROR_MESSAGE())); END CATCH
 INSERT INTO @r SELECT '6 rolled back: request status now', status FROM dbo.GDPR_REQUEST WHERE gdpr_request_id = @g;
 SELECT step, outcome FROM @r ORDER BY step;
 DROP TABLE #agg, #x, #s, #login;

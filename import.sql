@@ -387,10 +387,15 @@ BEGIN
     EXEC [dbo].[sp_AcceptSuspectReading] @off1, @reading, N'Σωστή τιμή μετά τη διόρθωση της προηγούμενης';
 END
 
+BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 EXEC [dbo].[sp_FinalizeReadings] @off1, @d1, NULL;
+BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 EXEC [dbo].[sp_FinalizeReadings] @off1, @d2, NULL;          -- last day of the month: the MONTH aggregates follow
+BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 EXEC [dbo].[sp_BuildTransformerAggregates] @dso, @d1, 0;
+BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 EXEC [dbo].[sp_BuildTransformerAggregates] @dso, @d2, 0;
+BEGIN TRY CHECKPOINT; END TRY BEGIN CATCH END CATCH;   -- let the capped log be reused (see the note above)
 EXEC [dbo].[sp_RefreshTransformerState] @tso, NULL;
 
 /* ---------------------------------------------------------------------------

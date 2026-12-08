@@ -11,11 +11,15 @@
      3. consumer13: meter SN-2026-0103 installed, 3 certificates uploaded, WAITING for officer confirmation
         (its network id NET-0103 gives the QUARANTINED packet of the failure demo)
      4. consumer11: RIGHT_TO_BE_FORGOTTEN request at PRE_APPROVED (the final approval must come from officer2);
-        the consumer has 15-min readings older than 1 month, DAY/MONTH aggregates, a bill and 2 payments
+        the consumer has 15-min readings older than 1 month, DAY/MONTH aggregates, a bill and 2 payments,
+        and one raw day yesterday (final refinement 12/2026: after the execution the old raw readings are gone,
+        yesterday's stay, and consumer11 still logs in and sees the monthly totals)
      5. consumer12: meter SN-2025-0102 ACTIVE for 14 months (DAY/MONTH/YEAR aggregates, 14 monthly bills,
         13 paid) and a REPLACEMENT work order already ACCEPTED by tech2
      6. meter SN-2026-0006: one day (yesterday) of RAW readings, still PENDING, with a 2-slot gap and a spike,
         ready for sp_RunVEE
+     6b. (final refinement 12/2026) two failed packets already logged: NET-9999 (no such meter, UNMATCHED) and
+        NET-0103 (meter of step 3, not confirmed yet, QUARANTINED); more can be sent live in the exam
 
    Everything goes through the stored procedures, as in import.sql, except two documented direct writes
    (same precedent as sp_GenerateSyntheticData, procedures_12_generator.sql):
@@ -219,6 +223,24 @@ SET @rest = @amount - @half;
 EXEC [dbo].[sp_PayBill] @c, @bill, @half, 'CARD',          'TXN-DEMO-0101A';
 EXEC [dbo].[sp_PayBill] @c, @bill, @rest, 'BANK_TRANSFER', 'TXN-DEMO-0101B';
 
+-- final refinement 12/2026: one raw day yesterday (inside the last month), so the purge visibly keeps it
+DECLARE @y0 DATETIME2(0) = CAST(DATEADD(DAY, -1, @today) AS DATETIME2(0)), @r0 DECIMAL(18,4);
+SELECT @r0 = MAX([value]) + 40 FROM [dbo].[METER_READING] WHERE meter_id = @meter AND obis_code = '1.8.0';
+WITH d AS (SELECT v FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS x(v)),
+slots AS (SELECT TOP (96) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1 AS n FROM d AS a CROSS JOIN d AS b),
+base AS (SELECT n, DATEADD(MINUTE, 15 * n, @y0) AS ts,
+                0.18 + 0.02 * (n % 9) + CASE WHEN n BETWEEN 72 AND 88 THEN 0.20 ELSE 0 END AS imp
+         FROM slots),
+reg AS (SELECT n, ts, @r0 + SUM(imp) OVER (ORDER BY n ROWS UNBOUNDED PRECEDING) AS r180 FROM base)
+SELECT @json = N'[' + STRING_AGG(CAST(CONCAT(
+           N'{"Meter_Network_ID":"NET-0101","Transmission_Timestamp":"', CONVERT(VARCHAR(19), DATEADD(MINUTE, 2, ts), 126),
+           N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":', -85 - (n % 10),
+           N',"Telemetry_Payload":[{"obis":"1.8.0","value":', CAST(r180 AS DECIMAL(18,4)), N',"unit":"kWh"}',
+           N',{"obis":"32.7.0","value":', 228 + (n % 5), N',"unit":"V"}]}') AS NVARCHAR(MAX)), N',')
+           WITHIN GROUP (ORDER BY n) + N']'
+FROM reg;
+EXEC [dbo].[sp_IngestTelemetryBatch] @off1, @json;
+
 -- the right-to-be-forgotten request, taken to PRE_APPROVED by officer1.
 -- In the exam officer2 (two-person rule) gives APPROVED and runs sp_ExecuteGdprRequest.
 DECLARE @gdpr INT;
@@ -407,6 +429,20 @@ GO
 SET NOEXEC OFF;
 GO
 
+/* 6b. Failure-logging demo: one packet for a meter that does not exist, one for the unconfirmed meter of step 3 */
+IF EXISTS (SELECT 1 FROM [dbo].[TELEMETRY_PACKET] WHERE meter_network_id = 'NET-9999') SET NOEXEC ON;
+GO
+DECLARE @dso INT, @ts VARCHAR(19) = CONVERT(VARCHAR(19), DATEADD(MINUTE, 602, CAST(DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE)) AS DATETIME2(0))), 126);
+SELECT @dso = user_id FROM [dbo].[USER_ACCOUNT] WHERE email = 'dso@mdms.cy';
+DECLARE @json NVARCHAR(MAX) = N'['
+  + N'{"Meter_Network_ID":"NET-9999","Transmission_Timestamp":"' + @ts + N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":-90,"Telemetry_Payload":[{"obis":"1.8.0","value":120.5,"unit":"kWh"}]},'
+  + N'{"Meter_Network_ID":"NET-0103","Transmission_Timestamp":"' + @ts + N'Z","Network_Type":"NB-IoT","Cell_Signal_Strength_dBm":-88,"Telemetry_Payload":[{"obis":"1.8.0","value":15.2,"unit":"kWh"},{"obis":"32.7.0","value":231,"unit":"V"}]}]';
+EXEC [dbo].[sp_IngestTelemetryBatch] @dso, @json;
+PRINT '6b. failed packets logged: NET-9999 (UNMATCHED), NET-0103 (QUARANTINED)';
+GO
+SET NOEXEC OFF;
+GO
+
 /* 7. What the exam needs: the ids and windows to type --------------------------------------------- */
 SELECT 'pending technician' AS scenario, CAST(u.user_id AS VARCHAR(12)) AS id, u.email AS detail, u.approval_status AS state
 FROM [dbo].[USER_ACCOUNT] AS u WHERE u.email = 'tech4@mdms.cy'
@@ -431,10 +467,16 @@ FROM [dbo].[METER_READING] AS r JOIN [dbo].[METER] AS m ON m.meter_id = r.meter_
 WHERE m.serial_number = 'SN-2026-0006' AND r.status = 'PENDING'
 GROUP BY m.meter_id
 UNION ALL
+SELECT 'failed packet (failure log)', CAST(t.packet_id AS VARCHAR(12)), t.meter_network_id, t.match_status
+FROM [dbo].[TELEMETRY_PACKET] AS t WHERE t.match_status IN ('UNMATCHED', 'QUARANTINED')
+UNION ALL
 SELECT 'GDPR right to be forgotten', CAST(g.gdpr_request_id AS VARCHAR(12)),
        'consumer11: readings older than 1 month ' + CAST((SELECT COUNT(*) FROM [dbo].[METER_READING] AS r JOIN [dbo].[METER] AS m ON m.meter_id = r.meter_id
                                                            JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
                                                            WHERE p.user_id = g.user_id AND r.reading_timestamp < DATEADD(MONTH, -1, SYSUTCDATETIME())) AS VARCHAR(10))
+       + ', in the last month ' + CAST((SELECT COUNT(*) FROM [dbo].[METER_READING] AS r JOIN [dbo].[METER] AS m ON m.meter_id = r.meter_id
+                                        JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id
+                                        WHERE p.user_id = g.user_id AND r.reading_timestamp >= DATEADD(MONTH, -1, SYSUTCDATETIME())) AS VARCHAR(10))
        + ', aggregates ' + CAST((SELECT COUNT(*) FROM [dbo].[AGGREGATE] AS a JOIN [dbo].[METER] AS m ON m.meter_id = a.meter_id
                                  JOIN [dbo].[PREMISE] AS p ON p.premise_id = m.premise_id WHERE p.user_id = g.user_id) AS VARCHAR(10))
        + ', payments ' + CAST((SELECT COUNT(*) FROM [dbo].[PAYMENT] AS y JOIN [dbo].[BILL] AS b ON b.bill_id = y.bill_id

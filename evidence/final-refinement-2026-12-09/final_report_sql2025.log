@@ -1,0 +1,82 @@
+server db utc_now
+------ -- -------
+ntheva\SQL2025 ichara09 2026-12-08 22:31:53.9221585
+
+user_id email role_code approval_status is_active
+------- ----- --------- --------------- ---------
+8 desk@flexpool.cy AGGREGATOR APPROVED 1
+12 consumer1@example.cy CONSUMER APPROVED 1
+13 consumer2@example.cy CONSUMER APPROVED 1
+24 consumer11@example.cy CONSUMER APPROVED 1
+25 consumer12@example.cy CONSUMER APPROVED 1
+4 dso@mdms.cy DSO APPROVED 1
+6 billing@eacsupply.cy SUPPLIER APPROVED 1
+7 billing@greenenergy.cy SUPPLIER APPROVED 1
+1 admin@mdms.cy SYSTEM_ADMIN APPROVED 1
+2 officer1@mdms.cy SYSTEM_OFFICER APPROVED 1
+3 officer2@mdms.cy SYSTEM_OFFICER APPROVED 1
+9 tech1@mdms.cy TECHNICIAN APPROVED 1
+10 tech2@mdms.cy TECHNICIAN APPROVED 1
+22 tech4@mdms.cy TECHNICIAN PENDING 1
+5 tso@mdms.cy TSO APPROVED 1
+
+premise_id email prosumer_scheme
+---------- ----- ---------------
+3 consumer2@example.cy NET_METERING
+7 consumer5@example.cy NET_METERING
+10 consumer8@example.cy NET_BILLING
+
+level transformers meters_connected
+----- ------------ ----------------
+1 8 15
+2 4 0
+3 2 0
+4 1 0
+
+table rows
+----- ----
+AGGREGATE 5144
+AUDIT_LOG 460
+BILL 27
+DISTRICT 6
+DOCUMENT 57
+EVENT 6
+EVENT_TYPE 13
+GDPR_REQUEST 3
+HISTORICAL_ACCESS 1
+METER 15
+METER_READING 8827
+METER_TYPE 2
+MUNICIPALITY 8
+NOTIFICATION 0
+OBIS_CODE 13
+ORGANIZATION 3
+PAYMENT 18
+POSTAL_AREA 12
+PREMISE 15
+REMOTE_COMMAND 0
+ROLE 8
+SERVICE_TYPE 2
+TARIFF 2
+TECHNICIAN_AVAILABILITY 66
+TELEMETRY_PACKET 2689
+TRANSFORMER 15
+TRANSFORMER_CURRENT_STATE 30
+TRANSFORMER_READING 0
+USER_ACCOUNT 25
+WORK_ORDER 16
+WORK_ORDER_NOTIFY 0
+
+total_rows
+----------
+17483
+
+network_id status
+---------- ------
+NET-0103 PENDING
+
+name used_mb
+---- -------
+ichara09_Data 21.44
+ichara09_Log 5.09
+
